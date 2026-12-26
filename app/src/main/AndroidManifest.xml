@@ -6,8 +6,6 @@
 
     <queries>
         <package android:name="com.dena.skyleap" />
-        <package android:name="mark.via" />
-        <package android:name="mark.via.gp" />
         <package android:name="com.watanuki.tarou" />
         <package android:name="com.sagisawa.gbfaccelerator.xposed" />
         <intent>

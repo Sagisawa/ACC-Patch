@@ -15,8 +15,6 @@ object InstalledAppFilter {
 
     val PREFERRED_PACKAGES: List<String> = listOf(
         "com.dena.skyleap",
-        "mark.via.gp",
-        "mark.via",
         "com.watanuki.tarou"
     )
 
