@@ -31,6 +31,11 @@
 
 正式签名可通过环境变量注入（未设置时回退 debug 签名）：`ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
 
+## CI 与发布流程
+
+- `.github/workflows/ci.yml`：每次推送或 PR 到 `main` 自动执行 `:app:lintDebug`、`:app:testDebugUnitTest` 与 `:app:assembleDebug`（JDK 25 提供 `jlink`，JDK 21 运行 Gradle）。
+- `.github/workflows/release.yml`：推送 `v*` 标签（需与 `app/build.gradle.kts` 中 `versionName` 一致）或手动 `workflow_dispatch` 触发，使用仓库 Secret（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）签名构建 `ACC_Patch_vX.Y.Z_arm64.apk`，校验签名并创建 **Draft Pre-release** 供人工确认发布；未配置签名 Secret 时仅允许 `dry_run=true` 演练。
+
 ## 兼容性与验证边界
 
 - **已实机验证（Environment Verified）**：OnePlus 13（ColorOS / Android 16 / API 36 / `arm64-v8a`），单包与 SkyLeap 5 个 Split APK 修补、模块静默更新检测（6 小时缓存节流）、安装引导流程。

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Lint, Test & Build (Debug)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup JDK 25 (for jlink)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Record JDK 25 jlink path
+        run: |
+          jlink_bin="$(command -v jlink)"
+          if [[ -z "${jlink_bin}" || ! -x "${jlink_bin}" ]]; then
+            echo "::error::JDK 25 jlink not found on PATH"
+            exit 1
+          fi
+          echo "JLINK_PATH=${jlink_bin}" >> "$GITHUB_ENV"
+          echo "[+] jlink=${jlink_bin}"
+
+      - name: Setup JDK 21 (for Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache verified JVM and LSPatch downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/accmobile-jvm
+          key: accmobile-jvm-jdk-25.0.5.1-3-lspatch-v1.2-487
+
+      - name: Run lint, unit tests, and assemble debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug --no-daemon -PjlinkPath="${JLINK_PATH}"
+
+      - name: Upload lint report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report-debug
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
