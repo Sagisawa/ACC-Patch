@@ -12,8 +12,20 @@ data class LspatchOptions(
     val overrideTargetSdk28: Boolean = true,
     val appLabel: String = "",
     val verbose: Boolean = false,
-    val timeoutMinutes: Long = 10L
+    val timeoutMinutes: Long = 10L,
+    val maxHeapMb: Int = 256
 )
+
+object LspatchHeapPolicy {
+    fun chooseHeapMb(totalInputBytes: Long, totalDeviceRamMb: Long): Int {
+        val base = if (totalInputBytes >= 80L * 1024L * 1024L) 512 else 256
+        return when {
+            totalDeviceRamMb in 1..4608 -> 256
+            totalDeviceRamMb in 4609..6144 -> minOf(base, 384)
+            else -> base
+        }
+    }
+}
 
 /**
  * Executes JingMatrix/LSPatch inside the embedded ARM64 OpenJDK subprocess.
@@ -40,10 +52,11 @@ class LspatchRunner {
         outputDir.deleteRecursively()
         outputDir.mkdirs()
 
+        val heapMb = options.maxHeapMb.coerceIn(128, 1024)
         val cmd = mutableListOf(
             runtime.launcher.absolutePath,
             "-XX:+UseSerialGC",
-            "-Xmx256m",
+            "-Xmx${heapMb}m",
             "-Djava.io.tmpdir=${runtime.tempDir.absolutePath}",
             "-jar", runtime.lspatchJar.absolutePath,
             "-m", moduleApk.absolutePath,
@@ -65,7 +78,7 @@ class LspatchRunner {
         }
         inputApks.forEach { cmd.add(it.absolutePath) }
 
-        onLog("[*] 启动本地 LSPatch 子进程（共 ${inputApks.size} 个输入文件）...")
+        onLog("[*] 启动本地 LSPatch 子进程（共 ${inputApks.size} 个输入文件，堆上限 ${heapMb}MB）...")
         val pb = ProcessBuilder(cmd).apply {
             directory(runtime.tempDir)
             environment()["LD_LIBRARY_PATH"] = runtime.ldLibraryPath

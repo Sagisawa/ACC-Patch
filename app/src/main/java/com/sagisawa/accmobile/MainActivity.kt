@@ -1,5 +1,6 @@
 package com.sagisawa.accmobile
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
@@ -36,6 +37,7 @@ import com.sagisawa.accmobile.module.ModuleManager
 import com.sagisawa.accmobile.module.ModuleVersionComparator
 import com.sagisawa.accmobile.module.RemoteModuleInfo
 import com.sagisawa.accmobile.runtime.JvmRuntimeManager
+import com.sagisawa.accmobile.runtime.LspatchHeapPolicy
 import com.sagisawa.accmobile.runtime.LspatchOptions
 import com.sagisawa.accmobile.runtime.LspatchRunner
 import com.sagisawa.accmobile.ui.AppPickerBottomSheet
@@ -285,7 +287,7 @@ class MainActivity : AppCompatActivity() {
             tvModuleBadge.setTextColor(getColor(R.color.accent))
             lifecycleScope.launch {
                 runCatching {
-                    moduleManager.downloadLatestFromGitHub(latestRemoteModule, ::appendLog)
+                    moduleManager.downloadLatestFromGitHub(knownRemote = null, onLog = ::appendLog)
                 }.onSuccess {
                     latestRemoteModule = null
                     refreshModuleUi(verifiedUpToDate = true)
@@ -775,9 +777,27 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val totalInputBytes = inputFiles.sumOf { it.length() }
+        val usableBytes = cacheDir.usableSpace
+        val minRequiredBytes = maxOf(120L * 1024L * 1024L, totalInputBytes * 3L)
+        if (usableBytes in 1 until minRequiredBytes) {
+            val freeMb = usableBytes / (1024L * 1024L)
+            val needMb = minRequiredBytes / (1024L * 1024L)
+            expandLogs(true)
+            appendLog("[-] 可用存储空间不足：当前 ${freeMb} MB，建议至少预留 ${needMb} MB")
+            toast("存储空间不足（需约 ${needMb} MB）")
+            return
+        }
+
+        val memInfo = ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as? ActivityManager)?.getMemoryInfo(memInfo)
+        val totalRamMb = memInfo.totalMem / (1024L * 1024L)
+        val heapMb = LspatchHeapPolicy.chooseHeapMb(totalInputBytes, totalRamMb)
+
         val options = LspatchOptions(
             overrideTargetSdk28 = swTargetSdk28.isChecked,
-            appLabel = etAppLabel.text?.toString().orEmpty()
+            appLabel = etAppLabel.text?.toString().orEmpty(),
+            maxHeapMb = heapMb
         )
 
         showRunningDock()

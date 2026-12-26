@@ -29,6 +29,14 @@
 
 输出 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。
 
+正式签名可通过环境变量注入（未设置时回退 debug 签名）：`ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
+
+## 兼容性与验证边界
+
+- **已实机验证（Environment Verified）**：OnePlus 13（ColorOS / Android 16 / API 36 / `arm64-v8a`），单包与 SkyLeap 5 个 Split APK 修补、模块静默更新检测（6 小时缓存节流）、安装引导流程。
+- **已知限制**：仅支持 `arm64-v8a` 与 Android 系统原生 WebView 浏览器（优先 `SkyLeap`，不支持独立 Chromium/Gecko 内核）；暂不支持安卓版 ACGPower (`acgp`)；修补非 SkyLeap 浏览器前建议先确认原版可正常登录 GBF。
+- **尚未在多机型验证（Not verified in current environment）**：MIUI / HyperOS 等 ROM 的原生分包安装行为（失败时已提示导出 `.apks` 配合 SAI / Shizuku 安装）、Android 8–15、16 KB 内存页设备以及 4 GB 低内存机型超大 APK 场景。
+
 ## 版权与开源协议
 
 本项目基于 **GNU General Public License v3.0 (GPL-3.0)** 许可，设计参考并使用了以下开源项目：

@@ -20,4 +20,13 @@ class ModuleVersionComparatorTest {
         assertFalse(ModuleVersionComparator.isRemoteNewer("2.6.3", "v2.6.2"))
         assertFalse(ModuleVersionComparator.isRemoteNewer("2.6.2", "invalid"))
     }
+
+    @Test
+    fun enforcesCacheRefreshTtl() {
+        val ttl = ModuleManager.CHECK_TTL_MS
+        assertTrue(ModuleVersionComparator.shouldRefreshCache(0L, 1_000L, ttl))
+        assertTrue(ModuleVersionComparator.shouldRefreshCache(5_000L, 4_000L, ttl))
+        assertFalse(ModuleVersionComparator.shouldRefreshCache(1_000L, 1_000L + ttl - 1L, ttl))
+        assertTrue(ModuleVersionComparator.shouldRefreshCache(1_000L, 1_000L + ttl, ttl))
+    }
 }

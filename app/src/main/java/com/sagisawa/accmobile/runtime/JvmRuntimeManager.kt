@@ -55,6 +55,12 @@ class JvmRuntimeManager(private val context: Context) {
             val stampFile = runtimeHome.resolve(".ready")
 
             if (!stampFile.isFile || stampFile.readText().trim() != expectedId) {
+                val usableBytes = rootDir.usableSpace.takeIf { it > 0L } ?: context.filesDir.usableSpace
+                val requiredBytes = 160L * 1024L * 1024L
+                if (usableBytes in 1 until requiredBytes) {
+                    val freeMb = usableBytes / (1024L * 1024L)
+                    throw IOException("可用存储空间不足（当前 ${freeMb} MB，至少需要约 160 MB 以解压内置 JVM）")
+                }
                 onLog("[*] 首次准备内置 JVM 运行环境（仅需解压一次）...")
                 rootDir.mkdirs()
                 val staging = rootDir.resolve("runtime-$expectedId.staging").apply {

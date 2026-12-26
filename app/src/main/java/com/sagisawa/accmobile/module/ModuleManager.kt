@@ -49,6 +49,11 @@ object ModuleVersionComparator {
         }
         return false
     }
+
+    fun shouldRefreshCache(lastCheckedMs: Long, nowMs: Long, ttlMs: Long): Boolean {
+        if (lastCheckedMs <= 0L || nowMs < lastCheckedMs) return true
+        return (nowMs - lastCheckedMs) >= ttlMs
+    }
 }
 
 /**
@@ -62,6 +67,11 @@ class ModuleManager(private val context: Context) {
     private val moduleDir = context.filesDir.resolve("module").apply { mkdirs() }
     private val cachedModuleFile = moduleDir.resolve("xposed-module.apk")
     private val metaFile = moduleDir.resolve("source.txt")
+    private val remoteCacheFile = moduleDir.resolve("remote_cache.json")
+
+    companion object {
+        const val CHECK_TTL_MS = 6L * 60L * 60L * 1000L // 6 hours to respect GitHub anonymous rate limits
+    }
 
     fun getCurrentModule(): ModuleStatus {
         val cached = readCachedModule()
@@ -147,8 +157,47 @@ class ModuleManager(private val context: Context) {
         )
     }
 
-    suspend fun checkLatestRelease(): RemoteModuleInfo? = withContext(Dispatchers.IO) {
-        runCatching { fetchLatestRelease() }.getOrNull()
+    suspend fun checkLatestRelease(force: Boolean = false): RemoteModuleInfo? = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val cached = readRemoteCache()
+        if (!force && cached != null && !ModuleVersionComparator.shouldRefreshCache(cached.second, now, CHECK_TTL_MS)) {
+            return@withContext cached.first
+        }
+        val fetched = runCatching { fetchLatestRelease() }.getOrNull()
+        if (fetched != null) {
+            writeRemoteCache(fetched, now)
+            return@withContext fetched
+        }
+        cached?.first
+    }
+
+    private fun readRemoteCache(): Pair<RemoteModuleInfo, Long>? {
+        if (!remoteCacheFile.isFile) return null
+        return runCatching {
+            val json = JSONObject(remoteCacheFile.readText())
+            val checkedAt = json.optLong("checked_at_ms", 0L)
+            val tag = json.optString("tag", "")
+            val version = json.optString("version_name", "")
+            val asset = json.optString("asset_name", "")
+            val url = json.optString("download_url", "")
+            val sha = json.optString("sha256", "").ifEmpty { null }
+            if (tag.isEmpty() || url.isEmpty() || asset.isEmpty()) return null
+            RemoteModuleInfo(tag, version, asset, url, sha) to checkedAt
+        }.getOrNull()
+    }
+
+    private fun writeRemoteCache(info: RemoteModuleInfo, checkedAtMs: Long) {
+        runCatching {
+            val json = JSONObject().apply {
+                put("checked_at_ms", checkedAtMs)
+                put("tag", info.tag)
+                put("version_name", info.versionName)
+                put("asset_name", info.assetName)
+                put("download_url", info.downloadUrl)
+                put("sha256", info.sha256.orEmpty())
+            }
+            remoteCacheFile.writeText(json.toString())
+        }
     }
 
     private fun fetchLatestRelease(): RemoteModuleInfo {
@@ -196,7 +245,7 @@ class ModuleManager(private val context: Context) {
     ): ModuleStatus = withContext(Dispatchers.IO) {
         val remote = knownRemote ?: run {
             onLog("[*] 正在查询 GitHub Release 最新模块...")
-            fetchLatestRelease()
+            fetchLatestRelease().also { writeRemoteCache(it, System.currentTimeMillis()) }
         }
         onLog("[*] 下载 ${remote.assetName} (${remote.tag})...")
         val tmp = moduleDir.resolve("download.apk.tmp").apply { delete() }

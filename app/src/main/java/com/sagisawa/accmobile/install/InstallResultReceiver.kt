@@ -47,6 +47,11 @@ class InstallResultReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> {
                 listener?.invoke(false, "安装包与当前设备不兼容 ($statusMsg)")
             }
+            PackageInstaller.STATUS_FAILURE,
+            PackageInstaller.STATUS_FAILURE_INVALID -> {
+                val hint = "（若使用小米 HyperOS/MIUI 等系统遇到分包安装失败，可点击【导出】生成 .apks 后用 SAI / Shizuku 安装）"
+                listener?.invoke(false, "安装失败 (code=$status): $statusMsg $hint")
+            }
             else -> {
                 listener?.invoke(false, "安装失败 (code=$status): $statusMsg")
             }
