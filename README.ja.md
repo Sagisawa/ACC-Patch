@@ -9,7 +9,7 @@
 ## 画面プレビュー
 
 <p align="center">
-  <img src="docs/images/preview.jpg" width="320" alt="ACC Patch 画面プレビュー" />
+  <img src="docs/images/preview.ja.jpg" width="320" alt="ACC Patch 画面プレビュー" />
 </p>
 
 ## アーキテクチャ

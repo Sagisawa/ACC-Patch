@@ -9,7 +9,7 @@ A standalone, PC-free on-device Android browser patcher for [GBF-Accelerator](ht
 ## Preview
 
 <p align="center">
-  <img src="docs/images/preview.jpg" width="320" alt="ACC Patch UI preview" />
+  <img src="docs/images/preview.en.jpg" width="320" alt="ACC Patch UI preview" />
 </p>
 
 ## Architecture
