@@ -21,11 +21,41 @@ data class ModuleStatus(
     val sourceLabel: String
 )
 
+data class RemoteModuleInfo(
+    val tag: String,
+    val versionName: String,
+    val assetName: String,
+    val downloadUrl: String,
+    val sha256: String?
+)
+
+object ModuleVersionComparator {
+    fun normalizeVersion(raw: String): List<Int> {
+        val cleaned = raw.trim().removePrefix("v").removePrefix("V").substringBefore('-').substringBefore('+')
+        if (cleaned.isEmpty()) return emptyList()
+        return cleaned.split('.').mapNotNull { it.trim().toIntOrNull() }
+    }
+
+    fun isRemoteNewer(localVersion: String, remoteTagOrVersion: String): Boolean {
+        val remote = normalizeVersion(remoteTagOrVersion)
+        if (remote.isEmpty()) return false
+        val local = normalizeVersion(localVersion)
+        if (local.isEmpty()) return true
+        val maxLen = maxOf(local.size, remote.size)
+        for (i in 0 until maxLen) {
+            val l = local.getOrElse(i) { 0 }
+            val r = remote.getOrElse(i) { 0 }
+            if (r != l) return r > l
+        }
+        return false
+    }
+}
+
 /**
- * Manages the GBF-Accelerator Xposed module APK used during patching:
- * 1. Local cached module imported or downloaded by the user.
- * 2. Installed standalone module on device (com.sagisawa.gbfaccelerator.xposed).
- * 3. Downloading the latest release asset from GitHub (Sagisawa/GBF-Accelerator).
+ * Manages the GBF-Accelerator Xposed module APK:
+ * - Picks the higher versionCode between local cache and standalone installed module.
+ * - Silently checks GitHub Releases for newer builds without interrupting the user.
+ * - Downloads and verifies SHA-256 + manifest metadata on demand.
  */
 class ModuleManager(private val context: Context) {
 
@@ -34,37 +64,53 @@ class ModuleManager(private val context: Context) {
     private val metaFile = moduleDir.resolve("source.txt")
 
     fun getCurrentModule(): ModuleStatus {
-        if (cachedModuleFile.isFile && cachedModuleFile.length() > 0L) {
-            runCatching {
-                val info = ApkInspector.validateModuleApk(cachedModuleFile)
-                val sha = computeSha256(cachedModuleFile)
-                val src = runCatching { metaFile.readText().trim() }.getOrDefault("本地缓存")
-                return ModuleStatus(
-                    file = cachedModuleFile,
-                    versionName = info.versionName.ifEmpty { "unknown" },
-                    versionCode = info.versionCode,
-                    sha256 = sha,
-                    sourceLabel = src
-                )
-            }
+        val cached = readCachedModule()
+        val installed = readInstalledModule()
+
+        val chosen = when {
+            cached != null && installed != null ->
+                if (installed.versionCode > cached.versionCode) installed else cached
+            cached != null -> cached
+            installed != null -> installed
+            else -> null
         }
 
-        // Fallback: check if the standalone module APK is already installed on this device
-        installedModuleApk()?.let { installed ->
-            runCatching {
-                val info = ApkInspector.validateModuleApk(installed)
-                val sha = computeSha256(installed)
-                return ModuleStatus(
-                    file = installed,
-                    versionName = info.versionName.ifEmpty { "unknown" },
-                    versionCode = info.versionCode,
-                    sha256 = sha,
-                    sourceLabel = "设备已安装模块"
-                )
-            }
-        }
+        return chosen ?: ModuleStatus(
+            file = null,
+            versionName = "",
+            versionCode = 0L,
+            sha256 = "",
+            sourceLabel = "未配置"
+        )
+    }
 
-        return ModuleStatus(file = null, versionName = "", versionCode = 0L, sha256 = "", sourceLabel = "未配置")
+    private fun readCachedModule(): ModuleStatus? {
+        if (!cachedModuleFile.isFile || cachedModuleFile.length() == 0L) return null
+        return runCatching {
+            val info = ApkInspector.validateModuleApk(cachedModuleFile)
+            val src = runCatching { metaFile.readText().trim() }.getOrDefault("本地缓存")
+            ModuleStatus(
+                file = cachedModuleFile,
+                versionName = info.versionName.ifEmpty { "unknown" },
+                versionCode = info.versionCode,
+                sha256 = computeSha256(cachedModuleFile),
+                sourceLabel = src
+            )
+        }.getOrNull()
+    }
+
+    private fun readInstalledModule(): ModuleStatus? {
+        val apk = installedModuleApk() ?: return null
+        return runCatching {
+            val info = ApkInspector.validateModuleApk(apk)
+            ModuleStatus(
+                file = apk,
+                versionName = info.versionName.ifEmpty { "unknown" },
+                versionCode = info.versionCode,
+                sha256 = computeSha256(apk),
+                sourceLabel = "设备已安装模块"
+            )
+        }.getOrNull()
     }
 
     private fun installedModuleApk(): File? {
@@ -101,52 +147,60 @@ class ModuleManager(private val context: Context) {
         )
     }
 
-    suspend fun downloadLatestFromGitHub(onLog: (String) -> Unit): ModuleStatus = withContext(Dispatchers.IO) {
-        onLog("[*] 正在查询 GitHub Release 最新模块...")
+    suspend fun checkLatestRelease(): RemoteModuleInfo? = withContext(Dispatchers.IO) {
+        runCatching { fetchLatestRelease() }.getOrNull()
+    }
+
+    private fun fetchLatestRelease(): RemoteModuleInfo {
         val apiUrl = "https://api.github.com/repos/Sagisawa/GBF-Accelerator/releases/latest"
         val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 20_000
+            connectTimeout = 10_000
+            readTimeout = 15_000
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "accMobile")
         }
-        val code = conn.responseCode
-        if (code !in 200..299) {
-            conn.disconnect()
-            throw IllegalStateException("查询 GitHub Release 失败（HTTP $code）")
-        }
-        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-        conn.disconnect()
-
-        val tag = json.optString("tag_name", "latest")
-        val assets = json.optJSONArray("assets")
-            ?: throw IllegalStateException("Release $tag 未包含资产列表")
-
-        var downloadUrl: String? = null
-        var assetName: String? = null
-        var expectedSha256: String? = null
-
-        for (i in 0 until assets.length()) {
-            val a = assets.getJSONObject(i)
-            val name = a.optString("name", "")
-            if (name.endsWith("_Xposed_arm64.apk") || name == "xposed-release.apk") {
-                downloadUrl = a.optString("browser_download_url", "")
-                assetName = name
-                val digest = a.optString("digest", "")
-                if (digest.startsWith("sha256:", ignoreCase = true)) {
-                    expectedSha256 = digest.substringAfter(':').trim()
-                }
-                break
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                throw IllegalStateException("查询 GitHub Release 失败（HTTP $code）")
             }
-        }
+            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            val tag = json.optString("tag_name", "latest")
+            val version = tag.removePrefix("v").removePrefix("V")
+            val assets = json.optJSONArray("assets")
+                ?: throw IllegalStateException("Release $tag 未包含资产列表")
 
-        if (downloadUrl.isNullOrEmpty() || assetName.isNullOrEmpty()) {
+            for (i in 0 until assets.length()) {
+                val a = assets.getJSONObject(i)
+                val name = a.optString("name", "")
+                if (name.endsWith("_Xposed_arm64.apk") || name == "xposed-release.apk") {
+                    val url = a.optString("browser_download_url", "")
+                    val digest = a.optString("digest", "")
+                    val sha = if (digest.startsWith("sha256:", ignoreCase = true)) {
+                        digest.substringAfter(':').trim()
+                    } else null
+                    if (url.isNotEmpty()) {
+                        return RemoteModuleInfo(tag, version, name, url, sha)
+                    }
+                }
+            }
             throw IllegalStateException("Release $tag 中未找到 Xposed ARM64 APK 资产")
+        } finally {
+            conn.disconnect()
         }
+    }
 
-        onLog("[*] 下载 $assetName ($tag)...")
+    suspend fun downloadLatestFromGitHub(
+        knownRemote: RemoteModuleInfo? = null,
+        onLog: (String) -> Unit
+    ): ModuleStatus = withContext(Dispatchers.IO) {
+        val remote = knownRemote ?: run {
+            onLog("[*] 正在查询 GitHub Release 最新模块...")
+            fetchLatestRelease()
+        }
+        onLog("[*] 下载 ${remote.assetName} (${remote.tag})...")
         val tmp = moduleDir.resolve("download.apk.tmp").apply { delete() }
-        val dlConn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
+        val dlConn = (URL(remote.downloadUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
             readTimeout = 60_000
             instanceFollowRedirects = true
@@ -171,12 +225,12 @@ class ModuleManager(private val context: Context) {
                 }
             }
             val actualSha = md.digest().joinToString("") { "%02x".format(it) }
-            if (!expectedSha256.isNullOrEmpty() && !actualSha.equals(expectedSha256, ignoreCase = true)) {
+            if (!remote.sha256.isNullOrEmpty() && !actualSha.equals(remote.sha256, ignoreCase = true)) {
                 tmp.delete()
-                throw IllegalStateException("模块 SHA-256 校验失败: 期望 $expectedSha256，实际 $actualSha")
+                throw IllegalStateException("模块 SHA-256 校验失败: 期望 ${remote.sha256}，实际 $actualSha")
             }
 
-            val status = importLocalModule(tmp, "GitHub Release $tag")
+            val status = importLocalModule(tmp, "GitHub Release ${remote.tag}")
             tmp.delete()
             onLog("[+] 模块已更新: v${status.versionName} (code=${status.versionCode})")
             status

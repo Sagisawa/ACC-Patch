@@ -2,12 +2,16 @@ package com.sagisawa.accmobile
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -21,7 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.sagisawa.accmobile.apk.ApkInspector
 import com.sagisawa.accmobile.apk.ApksBundler
 import com.sagisawa.accmobile.apk.PackageInspection
@@ -29,6 +33,8 @@ import com.sagisawa.accmobile.apk.PackageUnwrapper
 import com.sagisawa.accmobile.install.InstallResultReceiver
 import com.sagisawa.accmobile.install.PackageInstallerHelper
 import com.sagisawa.accmobile.module.ModuleManager
+import com.sagisawa.accmobile.module.ModuleVersionComparator
+import com.sagisawa.accmobile.module.RemoteModuleInfo
 import com.sagisawa.accmobile.runtime.JvmRuntimeManager
 import com.sagisawa.accmobile.runtime.LspatchOptions
 import com.sagisawa.accmobile.runtime.LspatchRunner
@@ -47,21 +53,42 @@ import java.util.zip.ZipInputStream
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var tvModuleInfo: TextView
-    private lateinit var btnUpdateModule: MaterialButton
-    private lateinit var btnImportModule: MaterialButton
-    private lateinit var tvTargetInfo: TextView
+    private lateinit var tvAppVersionTag: TextView
+    private lateinit var targetStage: LinearLayout
+    private lateinit var targetIconFrame: FrameLayout
+    private lateinit var ivTargetIcon: ImageView
+    private lateinit var tvTargetTitle: TextView
+    private lateinit var tvTargetSubtitle: TextView
+    private lateinit var targetMetaRow: LinearLayout
+    private lateinit var tvTargetPillStruct: TextView
+    private lateinit var tvTargetPillSdk: TextView
+    private lateinit var tvTargetPillPatched: TextView
+    private lateinit var tvTargetWarning: TextView
     private lateinit var btnPickInstalled: MaterialButton
     private lateinit var btnPickFile: MaterialButton
+
+    private lateinit var tvModuleBadge: TextView
+    private lateinit var tvModuleSub: TextView
+    private lateinit var btnUpdateModule: MaterialButton
+    private lateinit var btnImportModule: MaterialButton
+
     private lateinit var swTargetSdk28: MaterialSwitch
-    private lateinit var etAppLabel: TextInputEditText
-    private lateinit var tvOutputInfo: TextView
-    private lateinit var btnPatch: MaterialButton
-    private lateinit var btnInstall: MaterialButton
-    private lateinit var btnExport: MaterialButton
+    private lateinit var etAppLabel: EditText
+
+    private lateinit var logToggleRow: LinearLayout
+    private lateinit var tvLogCount: TextView
+    private lateinit var btnClearLogs: MaterialButton
+    private lateinit var ivLogChevron: ImageView
     private lateinit var logScroll: ScrollView
     private lateinit var tvLogs: TextView
-    private lateinit var btnClearLogs: MaterialButton
+
+    private lateinit var patchProgressBar: LinearProgressIndicator
+    private lateinit var tvOutputInfo: TextView
+    private lateinit var btnPatch: MaterialButton
+    private lateinit var postPatchActions: LinearLayout
+    private lateinit var btnInstall: MaterialButton
+    private lateinit var btnExport: MaterialButton
+    private lateinit var btnRepatch: MaterialButton
 
     private lateinit var runtimeManager: JvmRuntimeManager
     private lateinit var moduleManager: ModuleManager
@@ -75,6 +102,8 @@ class MainActivity : AppCompatActivity() {
     private var selectedInspection: PackageInspection? = null
     private var lastOutputApks: List<File> = emptyList()
     private var activePatchJob: Job? = null
+    private var latestRemoteModule: RemoteModuleInfo? = null
+    private var logsExpanded = false
     private val logLines = ArrayDeque<String>(200)
 
     private val pickModuleLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -89,6 +118,7 @@ class MainActivity : AppCompatActivity() {
                 refreshModuleUi()
                 appendLog("[+] 已导入模块 v${status.versionName} (code=${status.versionCode})")
             }.onFailure { e ->
+                expandLogs(true)
                 appendLog("[-] 导入模块失败: ${e.message}")
                 toast("导入失败: ${e.message}")
             }
@@ -116,11 +146,12 @@ class MainActivity : AppCompatActivity() {
                     }
                 } ?: error("无法写入目标文件")
                 withContext(Dispatchers.Main) {
-                    appendLog("[+] 已导出到用户所选位置")
+                    appendLog("[+] 已导出到所选位置")
                     toast("导出成功")
                 }
             }.onFailure { e ->
                 withContext(Dispatchers.Main) {
+                    expandLogs(true)
                     appendLog("[-] 导出失败: ${e.message}")
                     toast("导出失败: ${e.message}")
                 }
@@ -133,14 +164,22 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val rootContent = findViewById<LinearLayout>(R.id.rootContent)
-        ViewCompat.setOnApplyWindowInsetsListener(rootContent) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(
-                (16 * resources.displayMetrics.density).toInt() + bars.left,
-                (16 * resources.displayMetrics.density).toInt() + bars.top,
-                (16 * resources.displayMetrics.density).toInt() + bars.right,
-                (24 * resources.displayMetrics.density).toInt() + bars.bottom
+        val scrollContent = findViewById<LinearLayout>(R.id.scrollContent)
+        val bottomDock = findViewById<LinearLayout>(R.id.bottomDock)
+        val density = resources.displayMetrics.density
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.rootContainer)) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            scrollContent.setPadding(
+                (16 * density).toInt() + bars.left,
+                (14 * density).toInt() + bars.top,
+                (16 * density).toInt() + bars.right,
+                (20 * density).toInt()
+            )
+            bottomDock.setPadding(
+                bars.left,
+                0,
+                bars.right,
+                bars.bottom
             )
             insets
         }
@@ -151,16 +190,30 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         bindActions()
 
+        runCatching {
+            val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            tvAppVersionTag.text = "v${pi.versionName}"
+        }
+
         InstallResultReceiver.listener = { success, msg ->
             runOnUiThread {
+                if (!success) expandLogs(true)
                 appendLog(if (success) "[+] $msg" else "[-] $msg")
                 toast(msg)
             }
         }
 
         refreshModuleUi()
+        silentCheckModuleUpdate()
+
         appendLog("[*] ACC Patch ready (ABI=${Build.SUPPORTED_ABIS.joinToString(",")}, Android ${Build.VERSION.RELEASE} API ${Build.VERSION.SDK_INT})")
         if (!runtimeManager.isAbiSupported) {
+            expandLogs(true)
             appendLog("[-] 当前设备不支持 arm64-v8a，无法运行内置修补核心")
             btnPatch.isEnabled = false
         }
@@ -172,33 +225,72 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
-        tvModuleInfo = findViewById(R.id.tvModuleInfo)
-        btnUpdateModule = findViewById(R.id.btnUpdateModule)
-        btnImportModule = findViewById(R.id.btnImportModule)
-        tvTargetInfo = findViewById(R.id.tvTargetInfo)
+        tvAppVersionTag = findViewById(R.id.tvAppVersionTag)
+        targetStage = findViewById(R.id.targetStage)
+        targetIconFrame = findViewById(R.id.targetIconFrame)
+        ivTargetIcon = findViewById(R.id.ivTargetIcon)
+        tvTargetTitle = findViewById(R.id.tvTargetTitle)
+        tvTargetSubtitle = findViewById(R.id.tvTargetSubtitle)
+        targetMetaRow = findViewById(R.id.targetMetaRow)
+        tvTargetPillStruct = findViewById(R.id.tvTargetPillStruct)
+        tvTargetPillSdk = findViewById(R.id.tvTargetPillSdk)
+        tvTargetPillPatched = findViewById(R.id.tvTargetPillPatched)
+        tvTargetWarning = findViewById(R.id.tvTargetWarning)
         btnPickInstalled = findViewById(R.id.btnPickInstalled)
         btnPickFile = findViewById(R.id.btnPickFile)
+
+        tvModuleBadge = findViewById(R.id.tvModuleBadge)
+        tvModuleSub = findViewById(R.id.tvModuleSub)
+        btnUpdateModule = findViewById(R.id.btnUpdateModule)
+        btnImportModule = findViewById(R.id.btnImportModule)
+
         swTargetSdk28 = findViewById(R.id.swTargetSdk28)
         etAppLabel = findViewById(R.id.etAppLabel)
-        tvOutputInfo = findViewById(R.id.tvOutputInfo)
-        btnPatch = findViewById(R.id.btnPatch)
-        btnInstall = findViewById(R.id.btnInstall)
-        btnExport = findViewById(R.id.btnExport)
+
+        logToggleRow = findViewById(R.id.logToggleRow)
+        tvLogCount = findViewById(R.id.tvLogCount)
+        btnClearLogs = findViewById(R.id.btnClearLogs)
+        ivLogChevron = findViewById(R.id.ivLogChevron)
         logScroll = findViewById(R.id.logScroll)
         tvLogs = findViewById(R.id.tvLogs)
-        btnClearLogs = findViewById(R.id.btnClearLogs)
+
+        patchProgressBar = findViewById(R.id.patchProgressBar)
+        tvOutputInfo = findViewById(R.id.tvOutputInfo)
+        btnPatch = findViewById(R.id.btnPatch)
+        postPatchActions = findViewById(R.id.postPatchActions)
+        btnInstall = findViewById(R.id.btnInstall)
+        btnExport = findViewById(R.id.btnExport)
+        btnRepatch = findViewById(R.id.btnRepatch)
     }
 
     private fun bindActions() {
+        targetStage.setOnClickListener {
+            showInstalledAppPicker()
+        }
+
+        btnPickInstalled.setOnClickListener {
+            showInstalledAppPicker()
+        }
+
+        btnPickFile.setOnClickListener {
+            pickTargetFileLauncher.launch(arrayOf("*/*"))
+        }
+
         btnUpdateModule.setOnClickListener {
             btnUpdateModule.isEnabled = false
+            tvModuleBadge.text = "下载中"
+            tvModuleBadge.setBackgroundResource(R.drawable.bg_badge_soft)
+            tvModuleBadge.setTextColor(getColor(R.color.accent))
             lifecycleScope.launch {
                 runCatching {
-                    moduleManager.downloadLatestFromGitHub(::appendLog)
+                    moduleManager.downloadLatestFromGitHub(latestRemoteModule, ::appendLog)
                 }.onSuccess {
-                    refreshModuleUi()
+                    latestRemoteModule = null
+                    refreshModuleUi(verifiedUpToDate = true)
                     toast("模块已更新")
                 }.onFailure { e ->
+                    refreshModuleUi()
+                    expandLogs(true)
                     appendLog("[-] 在线更新模块失败: ${e.message}")
                     toast("更新失败: ${e.message}")
                 }
@@ -210,12 +302,18 @@ class MainActivity : AppCompatActivity() {
             pickModuleLauncher.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
         }
 
-        btnPickInstalled.setOnClickListener {
-            showInstalledAppPicker()
+        swTargetSdk28.setOnCheckedChangeListener { _, _ ->
+            selectedInspection?.let { updateTargetSdkPill(it) }
         }
 
-        btnPickFile.setOnClickListener {
-            pickTargetFileLauncher.launch(arrayOf("*/*"))
+        logToggleRow.setOnClickListener {
+            expandLogs(!logsExpanded)
+        }
+
+        btnClearLogs.setOnClickListener {
+            logLines.clear()
+            tvLogs.text = ""
+            updateLogSummary()
         }
 
         btnPatch.setOnClickListener {
@@ -236,20 +334,78 @@ class MainActivity : AppCompatActivity() {
             startExport()
         }
 
-        btnClearLogs.setOnClickListener {
-            logLines.clear()
-            tvLogs.text = ""
+        btnRepatch.setOnClickListener {
+            startPatch()
         }
     }
 
-    private fun refreshModuleUi() {
-        val status = moduleManager.getCurrentModule()
-        if (status.file != null) {
-            tvModuleInfo.text = "v${status.versionName} (code ${status.versionCode})\n来源: ${status.sourceLabel}\nSHA-256: ${status.sha256.take(16)}..."
-            tvModuleInfo.setTextColor(getColor(R.color.ok))
+    private fun expandLogs(expand: Boolean) {
+        logsExpanded = expand
+        logScroll.visibility = if (expand) View.VISIBLE else View.GONE
+        btnClearLogs.visibility = if (expand) View.VISIBLE else View.GONE
+        ivLogChevron.animate().rotation(if (expand) 180f else 0f).setDuration(150).start()
+        updateLogSummary()
+        if (expand) {
+            logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
+        }
+    }
+
+    private fun updateLogSummary() {
+        tvLogCount.text = if (logsExpanded) {
+            "${logLines.size} 行"
         } else {
-            tvModuleInfo.text = "尚未配置加速模块（请点击【在线获取最新】或【本地导入】）"
-            tvModuleInfo.setTextColor(getColor(R.color.warn))
+            if (logLines.isEmpty()) "点击展开" else "${logLines.size} 行 · 点击展开"
+        }
+    }
+
+    private fun refreshModuleUi(verifiedUpToDate: Boolean = false) {
+        val status = moduleManager.getCurrentModule()
+        if (status.file == null) {
+            tvModuleBadge.text = "未配置"
+            tvModuleBadge.setBackgroundResource(R.drawable.bg_status_warn)
+            tvModuleBadge.setTextColor(getColor(R.color.warn))
+            tvModuleSub.text = "点击「更新」自动获取最新模块"
+            btnUpdateModule.setTextColor(getColor(R.color.accent))
+            return
+        }
+
+        val shortSource = when {
+            status.sourceLabel.startsWith("GitHub Release") -> "GitHub 官方发布"
+            else -> status.sourceLabel
+        }
+        tvModuleSub.text = "v${status.versionName} · $shortSource"
+        val remote = latestRemoteModule
+        when {
+            remote != null && ModuleVersionComparator.isRemoteNewer(status.versionName, remote.versionName) -> {
+                tvModuleBadge.text = "新版 v${remote.versionName}"
+                tvModuleBadge.setBackgroundResource(R.drawable.bg_status_warn)
+                tvModuleBadge.setTextColor(getColor(R.color.warn))
+                btnUpdateModule.setTextColor(getColor(R.color.warn))
+            }
+            verifiedUpToDate || remote != null -> {
+                tvModuleBadge.text = "已是最新"
+                tvModuleBadge.setBackgroundResource(R.drawable.bg_status_ok)
+                tvModuleBadge.setTextColor(getColor(R.color.ok))
+                btnUpdateModule.setTextColor(getColor(R.color.accent))
+            }
+            else -> {
+                tvModuleBadge.text = "就绪"
+                tvModuleBadge.setBackgroundResource(R.drawable.bg_status_ok)
+                tvModuleBadge.setTextColor(getColor(R.color.ok))
+                btnUpdateModule.setTextColor(getColor(R.color.accent))
+            }
+        }
+    }
+
+    private fun silentCheckModuleUpdate() {
+        lifecycleScope.launch {
+            val remote = moduleManager.checkLatestRelease() ?: return@launch
+            latestRemoteModule = remote
+            refreshModuleUi()
+            val local = moduleManager.getCurrentModule()
+            if (local.file != null && ModuleVersionComparator.isRemoteNewer(local.versionName, remote.versionName)) {
+                appendLog("[*] 检测到加速模块新版 ${remote.tag}（当前 v${local.versionName}），可点击【更新】升级")
+            }
         }
     }
 
@@ -259,7 +415,7 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
             MaterialAlertDialogBuilder(this)
                 .setTitle("需要安装权限")
-                .setMessage("请允许本应用安装未知应用，然后返回再次点击【一键安装】。")
+                .setMessage("请允许本应用安装未知应用，然后返回再次点击【立即安装】。")
                 .setPositiveButton("去授权") { _, _ ->
                     startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
                 }
@@ -281,6 +437,7 @@ class MainActivity : AppCompatActivity() {
                     runCatching {
                         PackageInstallerHelper.installApks(this@MainActivity, outputs, ::appendLog)
                     }.onFailure { e ->
+                        expandLogs(true)
                         appendLog("[-] 提交安装失败: ${e.message}")
                         toast("安装失败: ${e.message}")
                     }
@@ -382,13 +539,13 @@ class MainActivity : AppCompatActivity() {
                 items = items
             ) { selected ->
                 lifecycleScope.launch {
-                    loadTargetFromInstalledApp(selected.packageName)
+                    loadTargetFromInstalledApp(selected.packageName, selected.label)
                 }
             }
         }
     }
 
-    private suspend fun loadTargetFromInstalledApp(pkgName: String) {
+    private suspend fun loadTargetFromInstalledApp(pkgName: String, displayLabel: String) {
         runCatching {
             withContext(Dispatchers.IO) {
                 val pm = packageManager
@@ -414,11 +571,13 @@ class MainActivity : AppCompatActivity() {
                     copied.add(dst)
                 }
                 val inspection = ApkInspector.inspectApks(copied)
-                copied to inspection
+                val icon = runCatching { pm.getApplicationIcon(appInfo) }.getOrNull()
+                Triple(copied, inspection, icon)
             }
-        }.onSuccess { (files, inspection) ->
-            applySelectedTarget(files, inspection)
+        }.onSuccess { (files, inspection, icon) ->
+            applySelectedTarget(files, inspection, displayLabel, icon)
         }.onFailure { e ->
+            expandLogs(true)
             appendLog("[-] 读取已安装应用失败: ${e.message}")
             toast("读取失败: ${e.message}")
         }
@@ -430,10 +589,11 @@ class MainActivity : AppCompatActivity() {
                 inputDir.deleteRecursively()
                 inputDir.mkdirs()
 
-                val displayName = (queryDisplayName(uri) ?: "input.apk").lowercase(Locale.ROOT)
+                val displayName = queryDisplayName(uri) ?: "input.apk"
+                val lowerName = displayName.lowercase(Locale.ROOT)
                 val collected = mutableListOf<File>()
 
-                if (displayName.endsWith(".apks") || displayName.endsWith(".xapk") || displayName.endsWith(".zip")) {
+                if (lowerName.endsWith(".apks") || lowerName.endsWith(".xapk") || lowerName.endsWith(".zip")) {
                     val canonicalBase = inputDir.canonicalPath + File.separator
                     var extractedBytes = 0L
                     val buf = ByteArray(64 * 1024)
@@ -473,43 +633,137 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val inspection = ApkInspector.inspectApks(collected)
-                collected to inspection
+                val icon = runCatching {
+                    val pm = packageManager
+                    val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        pm.getPackageArchiveInfo(collected.first().absolutePath, PackageManager.PackageInfoFlags.of(0))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        pm.getPackageArchiveInfo(collected.first().absolutePath, 0)
+                    }
+                    pi?.applicationInfo?.let { ai ->
+                        ai.sourceDir = collected.first().absolutePath
+                        ai.publicSourceDir = collected.first().absolutePath
+                        pm.getApplicationIcon(ai)
+                    }
+                }.getOrNull()
+                Triple(collected, inspection, icon)
             }
-        }.onSuccess { (files, inspection) ->
-            applySelectedTarget(files, inspection)
+        }.onSuccess { (files, inspection, icon) ->
+            applySelectedTarget(files, inspection, inspection.packageName, icon)
         }.onFailure { e ->
+            expandLogs(true)
             appendLog("[-] 解析安装包失败: ${e.message}")
             toast("解析失败: ${e.message}")
         }
     }
 
-    private fun applySelectedTarget(files: List<File>, inspection: PackageInspection) {
+    private fun applySelectedTarget(
+        files: List<File>,
+        inspection: PackageInspection,
+        displayTitle: String,
+        icon: Drawable?
+    ) {
         selectedInputApks = files
         selectedInspection = inspection
         lastOutputApks = emptyList()
-        btnInstall.isEnabled = false
-        btnExport.isEnabled = false
-        tvOutputInfo.visibility = View.GONE
+        showIdleDock()
 
-        val typeStr = if (inspection.isSplit) "Split APK (${inspection.totalApks} 个分包)" else "单包 APK"
-        val patchedTag = if (inspection.isAlreadyPatched) "\n状态: 检测到已修补（开始时将自动还原原始包再修补）" else ""
-        val engineTag = if (inspection.isSystemWebView) "\n内核: Android 系统原生 WebView（支持）" else "\n警告: ${inspection.unsupportedReason}"
-        tvTargetInfo.text = "${inspection.packageName} v${inspection.versionName}\n结构: $typeStr\nSDK: min=${inspection.minSdkVersion} / target=${inspection.targetSdkVersion}$patchedTag$engineTag"
-        tvTargetInfo.setTextColor(getColor(if (inspection.isSystemWebView) R.color.fg_primary else R.color.err))
-        appendLog("[+] 已加载目标: ${inspection.packageName} v${inspection.versionName} ($typeStr, targetSdk=${inspection.targetSdkVersion})")
+        val iconPx = (56 * resources.displayMetrics.density).toInt()
+        if (icon != null) {
+            targetIconFrame.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            ivTargetIcon.layoutParams = FrameLayout.LayoutParams(iconPx, iconPx)
+            ivTargetIcon.setImageDrawable(icon)
+        } else {
+            targetIconFrame.setBackgroundResource(R.drawable.bg_icon_tile)
+            val smallPx = (26 * resources.displayMetrics.density).toInt()
+            ivTargetIcon.layoutParams = FrameLayout.LayoutParams(smallPx, smallPx).apply {
+                gravity = android.view.Gravity.CENTER
+            }
+            ivTargetIcon.setImageResource(R.drawable.ic_file)
+        }
+
+        tvTargetTitle.text = displayTitle.ifEmpty { inspection.packageName }
+        tvTargetSubtitle.text = "${inspection.packageName}  v${inspection.versionName}"
+
+        targetMetaRow.visibility = View.VISIBLE
+        tvTargetPillStruct.text = if (inspection.isSplit) "分包 ${inspection.totalApks}" else "单包 APK"
+        updateTargetSdkPill(inspection)
+        tvTargetPillPatched.visibility = if (inspection.isAlreadyPatched) View.VISIBLE else View.GONE
+
+        if (inspection.isSystemWebView) {
+            tvTargetWarning.visibility = View.GONE
+            btnPatch.isEnabled = runtimeManager.isAbiSupported
+        } else {
+            tvTargetWarning.visibility = View.VISIBLE
+            tvTargetWarning.text = inspection.unsupportedReason ?: "不支持该浏览器内核"
+            btnPatch.isEnabled = false
+        }
+
+        appendLog("[+] 已加载目标: ${inspection.packageName} v${inspection.versionName} (${tvTargetPillStruct.text}, targetSdk=${inspection.targetSdkVersion})")
+    }
+
+    private fun updateTargetSdkPill(inspection: PackageInspection) {
+        val current = inspection.targetSdkVersion
+        if (swTargetSdk28.isChecked && current != 28) {
+            tvTargetPillSdk.text = "SDK $current → 28"
+            tvTargetPillSdk.setBackgroundResource(R.drawable.bg_status_ok)
+            tvTargetPillSdk.setTextColor(getColor(R.color.ok))
+        } else {
+            tvTargetPillSdk.text = "SDK $current"
+            val warn = current >= 29
+            tvTargetPillSdk.setBackgroundResource(if (warn) R.drawable.bg_status_warn else R.drawable.bg_status_ok)
+            tvTargetPillSdk.setTextColor(getColor(if (warn) R.color.warn else R.color.ok))
+        }
+    }
+
+    private fun showIdleDock() {
+        patchProgressBar.visibility = View.GONE
+        tvOutputInfo.visibility = View.GONE
+        postPatchActions.visibility = View.GONE
+        btnPatch.visibility = View.VISIBLE
+        btnPatch.text = getString(R.string.btn_patch)
+        btnPatch.isEnabled = runtimeManager.isAbiSupported && (selectedInspection?.isSystemWebView != false)
+    }
+
+    private fun showRunningDock() {
+        patchProgressBar.visibility = View.VISIBLE
+        tvOutputInfo.visibility = View.GONE
+        postPatchActions.visibility = View.GONE
+        btnPatch.visibility = View.VISIBLE
+        btnPatch.isEnabled = true
+        btnPatch.text = getString(R.string.btn_cancel)
+    }
+
+    private fun showDoneDock(summary: String) {
+        patchProgressBar.visibility = View.GONE
+        btnPatch.visibility = View.GONE
+        tvOutputInfo.visibility = View.VISIBLE
+        tvOutputInfo.text = summary
+        postPatchActions.visibility = View.VISIBLE
+    }
+
+    private fun setInputsEnabled(enabled: Boolean) {
+        targetStage.isEnabled = enabled
+        btnUpdateModule.isEnabled = enabled
+        btnImportModule.isEnabled = enabled
+        btnPickInstalled.isEnabled = enabled
+        btnPickFile.isEnabled = enabled
+        swTargetSdk28.isEnabled = enabled
+        etAppLabel.isEnabled = enabled
     }
 
     private fun startPatch() {
         val moduleStatus = moduleManager.getCurrentModule()
         val moduleFile = moduleStatus.file
         if (moduleFile == null) {
-            toast("请先获取或导入 Xposed 加速模块")
+            toast("请先点击【更新】获取或导入加速模块")
             return
         }
         val inputFiles = selectedInputApks
         val inspection = selectedInspection
         if (inputFiles.isEmpty() || inspection == null) {
-            toast("请先选择目标浏览器或 APK")
+            showInstalledAppPicker()
             return
         }
         if (!inspection.isSystemWebView) {
@@ -522,14 +776,8 @@ class MainActivity : AppCompatActivity() {
             appLabel = etAppLabel.text?.toString().orEmpty()
         )
 
-        btnPatch.text = getString(R.string.btn_cancel)
-        btnInstall.isEnabled = false
-        btnExport.isEnabled = false
-        btnUpdateModule.isEnabled = false
-        btnImportModule.isEnabled = false
-        btnPickInstalled.isEnabled = false
-        btnPickFile.isEnabled = false
-        tvOutputInfo.visibility = View.GONE
+        showRunningDock()
+        setInputsEnabled(false)
 
         activePatchJob = lifecycleScope.launch {
             try {
@@ -551,27 +799,24 @@ class MainActivity : AppCompatActivity() {
                 val verified = withContext(Dispatchers.IO) { ApkInspector.inspectApks(outputs) }
 
                 lastOutputApks = outputs
-                btnInstall.isEnabled = true
-                btnExport.isEnabled = true
-                tvOutputInfo.visibility = View.VISIBLE
-                tvOutputInfo.text = String.format(
+                val summary = String.format(
                     Locale.US,
-                    "修补完成：共 %d 个文件 (%.1f MB)，耗时 %.1f 秒，targetSdk=%d。请点击下方「一键安装」安装后生效。",
+                    "修补完成 · %d 个文件 · %.1f MB · %.1fs · targetSdk=%d（需安装生效）",
                     outputs.size, totalMb, elapsed / 1000.0, verified.targetSdkVersion
                 )
+                showDoneDock(summary)
                 appendLog(String.format(Locale.US, "[+] 全部完成！耗时 %.2fs，输出 targetSdk=%d（请安装修补包以生效）", elapsed / 1000.0, verified.targetSdkVersion))
                 showPatchSuccessDialog(outputs, totalMb, elapsed, verified)
             } catch (_: CancellationException) {
+                showIdleDock()
                 appendLog("[*] 修补任务已取消")
             } catch (e: Throwable) {
+                showIdleDock()
+                expandLogs(true)
                 appendLog("[-] 修补失败: ${e.message}")
-                toast("修补失败")
+                toast("修补失败，已展开日志")
             } finally {
-                btnPatch.text = getString(R.string.btn_patch)
-                btnUpdateModule.isEnabled = true
-                btnImportModule.isEnabled = true
-                btnPickInstalled.isEnabled = true
-                btnPickFile.isEnabled = true
+                setInputsEnabled(true)
                 activePatchJob = null
             }
         }
@@ -600,7 +845,10 @@ class MainActivity : AppCompatActivity() {
             if (logLines.size >= 200) logLines.removeFirst()
             logLines.addLast(line)
             tvLogs.text = logLines.joinToString("\n")
-            logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
+            updateLogSummary()
+            if (logsExpanded) {
+                logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
+            }
         }
     }
 
