@@ -14,12 +14,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import com.sagisawa.accmobile.apk.ApkInspector
@@ -32,6 +32,9 @@ import com.sagisawa.accmobile.module.ModuleManager
 import com.sagisawa.accmobile.runtime.JvmRuntimeManager
 import com.sagisawa.accmobile.runtime.LspatchOptions
 import com.sagisawa.accmobile.runtime.LspatchRunner
+import com.sagisawa.accmobile.ui.AppPickerBottomSheet
+import com.sagisawa.accmobile.ui.InstalledAppFilter
+import com.sagisawa.accmobile.ui.InstalledAppItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -226,49 +229,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnInstall.setOnClickListener {
-            val outputs = lastOutputApks
-            if (outputs.isEmpty()) return@setOnClickListener
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-                AlertDialog.Builder(this)
-                    .setTitle("需要安装权限")
-                    .setMessage("请允许本应用安装未知应用，然后返回再次点击【一键安装】。")
-                    .setPositiveButton("去授权") { _, _ ->
-                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                    }
-                    .setNegativeButton("取消", null)
-                    .show()
-                return@setOnClickListener
-            }
-            val pkgName = selectedInspection?.packageName.orEmpty()
-            val msg = if (pkgName == "com.dena.skyleap") {
-                "修补包使用本地密钥重签名，与官方签名不同。若手机已安装官方正版 SkyLeap，请先卸载正版再继续安装（否则会报签名冲突）。"
-            } else {
-                "即将安装修补后的安装包（共 ${outputs.size} 个文件）。若与已安装版本签名不同，请先卸载原版。"
-            }
-            AlertDialog.Builder(this)
-                .setTitle("确认安装")
-                .setMessage(msg)
-                .setPositiveButton("继续安装") { _, _ ->
-                    lifecycleScope.launch {
-                        runCatching {
-                            PackageInstallerHelper.installApks(this@MainActivity, outputs, ::appendLog)
-                        }.onFailure { e ->
-                            appendLog("[-] 提交安装失败: ${e.message}")
-                            toast("安装失败: ${e.message}")
-                        }
-                    }
-                }
-                .setNegativeButton("取消", null)
-                .show()
+            promptAndInstall()
         }
 
         btnExport.setOnClickListener {
-            val outputs = lastOutputApks
-            if (outputs.isEmpty()) return@setOnClickListener
-            val pkg = selectedInspection?.packageName?.ifEmpty { "patched" } ?: "patched"
-            val ver = selectedInspection?.versionName?.ifEmpty { "1.0" } ?: "1.0"
-            val ext = if (outputs.size > 1) "apks" else "apk"
-            exportDocumentLauncher.launch("${pkg}_v${ver}_patched.$ext")
+            startExport()
         }
 
         btnClearLogs.setOnClickListener {
@@ -288,46 +253,139 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showInstalledAppPicker() {
-        val preferred = listOf("com.dena.skyleap", "mark.via.gp", "mark.via", "com.watanuki.tarou")
-        val pm = packageManager
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.queryIntentActivities(intent, 0)
-        }
-        val items = resolved
-            .map { it.activityInfo.applicationInfo }
-            .distinctBy { it.packageName }
-            .filter { it.packageName != packageName && it.packageName != ApkInspector.EXPECTED_MODULE_PACKAGE }
-            .sortedWith(compareBy<android.content.pm.ApplicationInfo> {
-                val idx = preferred.indexOf(it.packageName)
-                if (idx >= 0) idx else 100
-            }.thenBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) })
-
-        if (items.isEmpty()) {
-            toast("未找到可选的已安装应用")
+    private fun promptAndInstall() {
+        val outputs = lastOutputApks
+        if (outputs.isEmpty()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("需要安装权限")
+                .setMessage("请允许本应用安装未知应用，然后返回再次点击【一键安装】。")
+                .setPositiveButton("去授权") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                }
+                .setNegativeButton("取消", null)
+                .show()
             return
         }
-
-        val labels = items.map { info ->
-            val label = pm.getApplicationLabel(info).toString()
-            val tag = if (info.packageName in preferred) " [推荐]" else ""
-            "$label$tag\n${info.packageName}"
-        }.toTypedArray()
-
-        AlertDialog.Builder(this)
-            .setTitle("选择已安装浏览器")
-            .setItems(labels) { _, which ->
-                val appInfo = items[which]
+        val pkgName = selectedInspection?.packageName.orEmpty()
+        val msg = if (pkgName == "com.dena.skyleap") {
+            "修补包使用本地密钥重签名，与官方签名不同。若手机已安装官方正版 SkyLeap，请先卸载正版再继续安装（否则会报签名冲突）。"
+        } else {
+            "即将安装修补后的安装包（共 ${outputs.size} 个文件）。若与已安装版本签名不同，请先卸载原版。"
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("确认安装")
+            .setMessage(msg)
+            .setPositiveButton("继续安装") { _, _ ->
                 lifecycleScope.launch {
-                    loadTargetFromInstalledApp(appInfo.packageName)
+                    runCatching {
+                        PackageInstallerHelper.installApks(this@MainActivity, outputs, ::appendLog)
+                    }.onFailure { e ->
+                        appendLog("[-] 提交安装失败: ${e.message}")
+                        toast("安装失败: ${e.message}")
+                    }
                 }
             }
             .setNegativeButton("取消", null)
             .show()
+    }
+
+    private fun startExport() {
+        val outputs = lastOutputApks
+        if (outputs.isEmpty()) return
+        val pkg = selectedInspection?.packageName?.ifEmpty { "patched" } ?: "patched"
+        val ver = selectedInspection?.versionName?.ifEmpty { "1.0" } ?: "1.0"
+        val ext = if (outputs.size > 1) "apks" else "apk"
+        exportDocumentLauncher.launch("${pkg}_v${ver}_patched.$ext")
+    }
+
+    private fun showPatchSuccessDialog(
+        outputs: List<File>,
+        totalMb: Double,
+        elapsedMs: Long,
+        verified: PackageInspection
+    ) {
+        val summary = String.format(
+            Locale.US,
+            "共生成 %d 个文件（%.1f MB），耗时 %.1f 秒，输出 targetSdk=%d。",
+            outputs.size, totalMb, elapsedMs / 1000.0, verified.targetSdkVersion
+        )
+        val sdkNote = if (verified.targetSdkVersion >= 29) {
+            "\n\n注意：当前输出 targetSdk >= 29，在 Android 10+ 上可能导致内嵌核心无法启动。"
+        } else {
+            ""
+        }
+        val signNote = if (verified.packageName == "com.dena.skyleap") {
+            "\n提示：若手机上安装的是官方原版 SkyLeap，安装前需先卸载原版（签名不同无法直接覆盖）。"
+        } else {
+            "\n提示：若与已安装版本签名不同，安装前需先卸载原版。"
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("修补完成，请安装以生效")
+            .setMessage("$summary\n\n修补包尚未自动安装，需要安装到手机后加速模块才会生效。$signNote$sdkNote")
+            .setPositiveButton("立即安装") { _, _ -> promptAndInstall() }
+            .setNeutralButton("导出保存") { _, _ -> startExport() }
+            .setNegativeButton("稍后再说", null)
+            .show()
+    }
+
+    private fun showInstalledAppPicker() {
+        btnPickInstalled.isEnabled = false
+        lifecycleScope.launch {
+            val items = withContext(Dispatchers.IO) {
+                val pm = packageManager
+                val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.queryIntentActivities(intent, 0)
+                }
+                val preferred = InstalledAppFilter.PREFERRED_PACKAGES
+                resolved
+                    .map { it.activityInfo.applicationInfo }
+                    .distinctBy { it.packageName }
+                    .filter { it.packageName != packageName && it.packageName != ApkInspector.EXPECTED_MODULE_PACKAGE }
+                    .map { appInfo ->
+                        val label = runCatching { pm.getApplicationLabel(appInfo).toString() }
+                            .getOrDefault(appInfo.packageName)
+                        val version = runCatching {
+                            val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                pm.getPackageInfo(appInfo.packageName, PackageManager.PackageInfoFlags.of(0))
+                            } else {
+                                @Suppress("DEPRECATION")
+                                pm.getPackageInfo(appInfo.packageName, 0)
+                            }
+                            pi.versionName.orEmpty()
+                        }.getOrDefault("")
+                        val idx = preferred.indexOf(appInfo.packageName)
+                        InstalledAppItem(
+                            packageName = appInfo.packageName,
+                            label = label,
+                            versionName = version,
+                            isRecommended = idx >= 0,
+                            recommendedRank = if (idx >= 0) idx else Int.MAX_VALUE,
+                            isSplit = !appInfo.splitSourceDirs.isNullOrEmpty()
+                        )
+                    }
+            }
+            btnPickInstalled.isEnabled = true
+
+            if (items.isEmpty()) {
+                toast("未找到可选的已安装应用")
+                return@launch
+            }
+
+            AppPickerBottomSheet.show(
+                context = this@MainActivity,
+                scope = lifecycleScope,
+                items = items
+            ) { selected ->
+                lifecycleScope.launch {
+                    loadTargetFromInstalledApp(selected.packageName)
+                }
+            }
+        }
     }
 
     private suspend fun loadTargetFromInstalledApp(pkgName: String) {
@@ -498,11 +556,11 @@ class MainActivity : AppCompatActivity() {
                 tvOutputInfo.visibility = View.VISIBLE
                 tvOutputInfo.text = String.format(
                     Locale.US,
-                    "修补完成：共 %d 个文件 (%.1f MB)，耗时 %.1f 秒，输出 targetSdk=%d",
+                    "修补完成：共 %d 个文件 (%.1f MB)，耗时 %.1f 秒，targetSdk=%d。请点击下方「一键安装」安装后生效。",
                     outputs.size, totalMb, elapsed / 1000.0, verified.targetSdkVersion
                 )
-                appendLog(String.format(Locale.US, "[+] 全部完成！耗时 %.2fs，输出 targetSdk=%d", elapsed / 1000.0, verified.targetSdkVersion))
-                toast("修补完成")
+                appendLog(String.format(Locale.US, "[+] 全部完成！耗时 %.2fs，输出 targetSdk=%d（请安装修补包以生效）", elapsed / 1000.0, verified.targetSdkVersion))
+                showPatchSuccessDialog(outputs, totalMb, elapsed, verified)
             } catch (_: CancellationException) {
                 appendLog("[*] 修补任务已取消")
             } catch (e: Throwable) {

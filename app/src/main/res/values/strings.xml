@@ -8,7 +8,7 @@
     <string name="btn_pick_installed">已安装应用</string>
     <string name="btn_pick_file">选择 APK / APKS</string>
     <string name="card_options">修补选项</string>
-    <string name="opt_target_sdk_28">覆盖 targetSdk = 28（Android 10+ 运行核心必需）</string>
+    <string name="opt_target_sdk_28">覆盖 targetSdk = 28（Android 10+ 必需）</string>
     <string name="hint_app_label">自定义应用名（可选，留空保持原名）</string>
     <string name="btn_patch">开始修补</string>
     <string name="btn_cancel">取消</string>
