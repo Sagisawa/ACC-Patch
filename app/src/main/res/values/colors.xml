@@ -1,0 +1,14 @@
+<resources>
+    <color name="bg_page">#F4F6FA</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="bg_terminal">#12161F</color>
+    <color name="fg_terminal">#DCE6F2</color>
+    <color name="fg_primary">#182230</color>
+    <color name="fg_secondary">#5A6779</color>
+    <color name="accent">#2563EB</color>
+    <color name="accent_soft">#E8F0FE</color>
+    <color name="ok">#15803D</color>
+    <color name="warn">#B45309</color>
+    <color name="err">#B91C1C</color>
+    <color name="stroke">#E2E8F0</color>
+</resources>
