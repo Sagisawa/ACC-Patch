@@ -224,6 +224,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         InstallResultReceiver.listener = null
+        patchRunner.cancel()
         super.onDestroy()
     }
 
@@ -298,7 +299,7 @@ class MainActivity : AppCompatActivity() {
                     appendLog("[-] 在线更新模块失败: ${e.message}")
                     toast("更新失败: ${e.message}")
                 }
-                btnUpdateModule.isEnabled = true
+                btnUpdateModule.isEnabled = activePatchJob?.isActive != true
             }
         }
 
@@ -530,7 +531,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
             }
-            btnPickInstalled.isEnabled = true
+            btnPickInstalled.isEnabled = activePatchJob?.isActive != true
 
             if (items.isEmpty()) {
                 toast("未找到可选的已安装应用")
@@ -599,6 +600,7 @@ class MainActivity : AppCompatActivity() {
 
                 if (lowerName.endsWith(".apks") || lowerName.endsWith(".xapk") || lowerName.endsWith(".zip")) {
                     val canonicalBase = inputDir.canonicalPath + File.separator
+                    val usedNames = mutableSetOf<String>()
                     var extractedBytes = 0L
                     val buf = ByteArray(64 * 1024)
                     contentResolver.openInputStream(uri)?.use { raw ->
@@ -609,7 +611,20 @@ class MainActivity : AppCompatActivity() {
                                     zip.closeEntry()
                                     continue
                                 }
-                                val flatName = File(entry.name).name
+                                val rawFlat = File(entry.name).name
+                                if (rawFlat.isEmpty()) {
+                                    zip.closeEntry()
+                                    continue
+                                }
+                                var flatName = rawFlat
+                                if (!usedNames.add(flatName.lowercase(Locale.ROOT))) {
+                                    val stem = rawFlat.substringBeforeLast('.')
+                                    var suffix = 1
+                                    do {
+                                        flatName = "${stem}_$suffix.apk"
+                                        suffix++
+                                    } while (!usedNames.add(flatName.lowercase(Locale.ROOT)))
+                                }
                                 val outFile = File(inputDir, flatName)
                                 if (!outFile.canonicalPath.startsWith(canonicalBase)) {
                                     zip.closeEntry()

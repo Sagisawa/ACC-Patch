@@ -1,11 +1,13 @@
 package com.sagisawa.accmobile.runtime
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 data class LspatchOptions(
@@ -33,8 +35,10 @@ object LspatchHeapPolicy {
 class LspatchRunner {
 
     private val activeProcess = AtomicReference<Process?>(null)
+    private val cancelled = AtomicBoolean(false)
 
     fun cancel() {
+        cancelled.set(true)
         activeProcess.getAndSet(null)?.destroyForcibly()
     }
 
@@ -86,8 +90,14 @@ class LspatchRunner {
             redirectErrorStream(true)
         }
 
+        cancelled.set(false)
         val process = pb.start()
         activeProcess.set(process)
+        if (cancelled.get()) {
+            process.destroyForcibly()
+            activeProcess.compareAndSet(process, null)
+            throw CancellationException("LSPatch task cancelled")
+        }
         val tailLines = ArrayDeque<String>(40)
 
         try {
@@ -119,6 +129,9 @@ class LspatchRunner {
             readerThread.join(3000)
 
             val exitCode = process.exitValue()
+            if (cancelled.get()) {
+                throw CancellationException("LSPatch task cancelled")
+            }
             if (exitCode != 0) {
                 val summary = synchronized(tailLines) { tailLines.joinToString("\n") }
                 throw IllegalStateException("LSPatch 执行失败（退出码 $exitCode）\n$summary")

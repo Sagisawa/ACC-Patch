@@ -2,6 +2,7 @@ package com.sagisawa.accmobile.apk
 
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import java.util.zip.CRC32
 import java.util.zip.ZipFile
 
@@ -43,23 +44,41 @@ object PackageUnwrapper {
 
         val baseIndex = extracted.indexOfFirst { !it.second.isSplit }.takeIf { it >= 0 } ?: 0
         val result = mutableListOf<File>()
+        val usedNames = mutableSetOf("base.apk")
 
         val baseFile = outDir.resolve("base.apk")
-        extracted[baseIndex].first.renameTo(baseFile)
+        moveFile(extracted[baseIndex].first, baseFile)
         result.add(baseFile)
 
         var splitIdx = 0
         extracted.forEachIndexed { idx, pair ->
             if (idx == baseIndex) return@forEachIndexed
             val safeName = sanitizeSplitName(pair.second.splitName).ifEmpty { "part_$splitIdx" }
-            val splitFile = outDir.resolve("split_$safeName.apk")
-            pair.first.renameTo(splitFile)
+            var fileName = "split_$safeName.apk"
+            var dup = 1
+            while (!usedNames.add(fileName.lowercase(Locale.ROOT))) {
+                fileName = "split_${safeName}_$dup.apk"
+                dup++
+            }
+            val splitFile = outDir.resolve(fileName)
+            moveFile(pair.first, splitFile)
             result.add(splitFile)
             splitIdx++
         }
 
         onLog("[+] 已还原原始安装包（共 ${result.size} 个文件）")
         return result
+    }
+
+    private fun moveFile(src: File, dest: File) {
+        if (src.absolutePath == dest.absolutePath) return
+        if (dest.exists()) dest.delete()
+        if (!src.renameTo(dest)) {
+            src.copyTo(dest, overwrite = true)
+            if (!src.delete()) {
+                throw IllegalStateException("无法清理临时文件: ${src.name}")
+            }
+        }
     }
 
     private fun hasOriginEntry(apkFile: File): Boolean =
