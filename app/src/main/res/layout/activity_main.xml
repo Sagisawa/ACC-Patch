@@ -184,6 +184,20 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/tvTargetNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_status_warn"
+                            android:lineSpacingExtra="2dp"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="6dp"
+                            android:text="建议先用原版浏览器确认能正常登录并游玩 GBF，再进行修补。"
+                            android:textColor="@color/warn"
+                            android:textSize="11.5sp"
+                            android:visibility="gone" />
+
+                        <TextView
                             android:id="@+id/tvTargetWarning"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -528,6 +542,32 @@
                         android:textIsSelectable="true"
                         android:textSize="11sp" />
                 </ScrollView>
+            </LinearLayout>
+
+            <!-- Quiet Compatibility Footnote -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical"
+                android:paddingHorizontal="8dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="2dp"
+                    android:text="暂不支持安卓版 ACGPower (acgp)，请配合 Clash、v2rayNG、Sing-box、UU、奇游或岛风go 等标准 TUN 工具使用。"
+                    android:textColor="@color/fg_secondary"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="修补非 SkyLeap 浏览器前，建议先确认原版能正常登录 GBF。"
+                    android:textColor="@color/fg_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
 
         </LinearLayout>

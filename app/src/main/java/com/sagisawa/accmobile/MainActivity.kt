@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvTargetPillStruct: TextView
     private lateinit var tvTargetPillSdk: TextView
     private lateinit var tvTargetPillPatched: TextView
+    private lateinit var tvTargetNote: TextView
     private lateinit var tvTargetWarning: TextView
     private lateinit var btnPickInstalled: MaterialButton
     private lateinit var btnPickFile: MaterialButton
@@ -235,6 +236,7 @@ class MainActivity : AppCompatActivity() {
         tvTargetPillStruct = findViewById(R.id.tvTargetPillStruct)
         tvTargetPillSdk = findViewById(R.id.tvTargetPillSdk)
         tvTargetPillPatched = findViewById(R.id.tvTargetPillPatched)
+        tvTargetNote = findViewById(R.id.tvTargetNote)
         tvTargetWarning = findViewById(R.id.tvTargetWarning)
         btnPickInstalled = findViewById(R.id.btnPickInstalled)
         btnPickFile = findViewById(R.id.btnPickFile)
@@ -693,8 +695,10 @@ class MainActivity : AppCompatActivity() {
 
         if (inspection.isSystemWebView) {
             tvTargetWarning.visibility = View.GONE
+            tvTargetNote.visibility = if (inspection.packageName != "com.dena.skyleap") View.VISIBLE else View.GONE
             btnPatch.isEnabled = runtimeManager.isAbiSupported
         } else {
+            tvTargetNote.visibility = View.GONE
             tvTargetWarning.visibility = View.VISIBLE
             tvTargetWarning.text = inspection.unsupportedReason ?: "不支持该浏览器内核"
             btnPatch.isEnabled = false
