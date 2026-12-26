@@ -361,12 +361,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateLogSummary() {
         tvLogCount.text = if (logsExpanded) {
-            getString(R.string.logs_line_count, logLines.size)
+            resources.getQuantityString(R.plurals.logs_line_count, logLines.size, logLines.size)
         } else {
             if (logLines.isEmpty()) {
                 getString(R.string.logs_tap_expand)
             } else {
-                getString(R.string.logs_line_count_collapsed, logLines.size)
+                resources.getQuantityString(R.plurals.logs_line_count_collapsed, logLines.size, logLines.size)
             }
         }
     }

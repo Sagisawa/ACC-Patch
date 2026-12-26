@@ -12,7 +12,7 @@
     <string name="pill_sdk">SDK %1$d</string>
     <string name="pill_auto_unwrap">自動復元</string>
     <string name="target_non_skyleap_note">パッチ前に、元のブラウザで GBF に正常ログイン・プレイできることを確認してください。</string>
-    <string name="btn_pick_installed">インストール済み</string>
+    <string name="btn_pick_installed">導入済み</string>
     <string name="btn_pick_file">APK / APKS</string>
 
     <!-- Module Row -->
@@ -43,12 +43,16 @@
     <!-- Logs -->
     <string name="logs_title">実行ログ</string>
     <string name="logs_tap_expand">タップして展開</string>
-    <string name="logs_line_count">%1$d 行</string>
-    <string name="logs_line_count_collapsed">%1$d 行 · タップして展開</string>
+    <plurals name="logs_line_count">
+        <item quantity="other">%1$d 行</item>
+    </plurals>
+    <plurals name="logs_line_count_collapsed">
+        <item quantity="other">%1$d 行 · タップして展開</item>
+    </plurals>
     <string name="btn_clear_logs">消去</string>
 
     <!-- Footnotes -->
-    <string name="footnote_acgp">Android 版 ACGPower (acgp) には未対応です。Clash、v2rayNG、Sing-box、UU、Qiyou、島風go などの標準 TUN ツールをご利用ください。</string>
+    <string name="footnote_acgp">Android 版 ACGPower (acgp) は未対応です。Clash / v2rayNG / Sing-box / UU / Qiyou / 島風go などの標準 TUN ツールをご利用ください。</string>
     <string name="footnote_browser_check">SkyLeap 以外のブラウザにパッチを当てる前に、元の版で GBF に正常ログインできることを確認してください。</string>
 
     <!-- Bottom Dock -->

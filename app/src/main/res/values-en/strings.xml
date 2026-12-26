@@ -43,8 +43,14 @@
     <!-- Logs -->
     <string name="logs_title">Logs</string>
     <string name="logs_tap_expand">Tap to expand</string>
-    <string name="logs_line_count">%1$d lines</string>
-    <string name="logs_line_count_collapsed">%1$d lines · Tap to expand</string>
+    <plurals name="logs_line_count">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
+    <plurals name="logs_line_count_collapsed">
+        <item quantity="one">%1$d line · Tap to expand</item>
+        <item quantity="other">%1$d lines · Tap to expand</item>
+    </plurals>
     <string name="btn_clear_logs">Clear</string>
 
     <!-- Footnotes -->

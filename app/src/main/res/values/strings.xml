@@ -44,8 +44,12 @@
     <!-- Logs -->
     <string name="logs_title">运行日志</string>
     <string name="logs_tap_expand">点击展开</string>
-    <string name="logs_line_count">%1$d 行</string>
-    <string name="logs_line_count_collapsed">%1$d 行 · 点击展开</string>
+    <plurals name="logs_line_count">
+        <item quantity="other">%1$d 行</item>
+    </plurals>
+    <plurals name="logs_line_count_collapsed">
+        <item quantity="other">%1$d 行 · 点击展开</item>
+    </plurals>
     <string name="btn_clear_logs">清空</string>
 
     <!-- Footnotes -->
