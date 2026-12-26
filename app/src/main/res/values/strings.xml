@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">GBF-ACC Patcher</string>
+    <string name="app_name">ACC Patch</string>
     <string name="app_subtitle">免 PC 安卓本地修补工具（实验版）</string>
     <string name="card_module">加速模块 (Xposed)</string>
     <string name="btn_update_module">在线获取最新</string>

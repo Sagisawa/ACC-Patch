@@ -159,7 +159,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         refreshModuleUi()
-        appendLog("[*] GBF-ACC Patcher ready (ABI=${Build.SUPPORTED_ABIS.joinToString(",")}, Android ${Build.VERSION.RELEASE} API ${Build.VERSION.SDK_INT})")
+        appendLog("[*] ACC Patch ready (ABI=${Build.SUPPORTED_ABIS.joinToString(",")}, Android ${Build.VERSION.RELEASE} API ${Build.VERSION.SDK_INT})")
         if (!runtimeManager.isAbiSupported) {
             appendLog("[-] 当前设备不支持 arm64-v8a，无法运行内置修补核心")
             btnPatch.isEnabled = false
