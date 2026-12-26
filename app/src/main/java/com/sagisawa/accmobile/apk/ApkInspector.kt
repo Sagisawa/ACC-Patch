@@ -25,8 +25,23 @@ data class PackageInspection(
     val isAlreadyPatched: Boolean,
     val isSystemWebView: Boolean,
     val unsupportedReason: String?,
-    val hasXposedMeta: Boolean
+    val hasXposedMeta: Boolean,
+    val unsupportedBrand: String? = null,
+    val unsupportedEngine: String? = null
 )
+
+class ModuleValidationException(
+    val reason: Reason,
+    val detail: String = "",
+    message: String
+) : IllegalArgumentException(message) {
+    enum class Reason {
+        MISSING_OR_EMPTY,
+        HOST_APP_SELECTED,
+        PACKAGE_MISMATCH,
+        MISSING_XPOSED_META
+    }
+}
 
 /**
  * Pure-Kotlin binary AndroidManifest.xml (AXML) and APK inspector.
@@ -271,8 +286,8 @@ object ApkInspector {
         val info = baseManifest ?: readManifestFromApk(apkFiles.first())
         val standaloneBrand = standalonePackages[info.packageName]
         val unsupportedReason = when {
-            standaloneBrand != null -> "检测到 $standaloneBrand 采用独立浏览器内核，暂不支持（仅支持 Android 系统原生 WebView 浏览器）"
-            unsupportedEngine != null -> "检测到独立浏览器引擎 ($unsupportedEngine)，暂不支持（仅支持 Android 系统原生 WebView 浏览器）"
+            standaloneBrand != null -> "Detected $standaloneBrand using a standalone browser engine. Only Android System WebView browsers are supported."
+            unsupportedEngine != null -> "Detected standalone browser engine ($unsupportedEngine). Only Android System WebView browsers are supported."
             else -> null
         }
 
@@ -286,12 +301,19 @@ object ApkInspector {
             isAlreadyPatched = hasOrigin,
             isSystemWebView = unsupportedReason == null,
             unsupportedReason = unsupportedReason,
-            hasXposedMeta = hasXposedMeta
+            hasXposedMeta = hasXposedMeta,
+            unsupportedBrand = standaloneBrand,
+            unsupportedEngine = if (standaloneBrand == null) unsupportedEngine else null
         )
     }
 
     fun validateModuleApk(apkFile: File): ManifestInfo {
-        require(apkFile.isFile && apkFile.length() > 0L) { "模块 APK 不存在或为空" }
+        if (!apkFile.isFile || apkFile.length() == 0L) {
+            throw ModuleValidationException(
+                ModuleValidationException.Reason.MISSING_OR_EMPTY,
+                message = "Module APK is missing or empty"
+            )
+        }
         var hasXposedMeta = false
         ZipFile(apkFile).use { zip ->
             if (zip.getEntry("META-INF/xposed/java_init.list") != null ||
@@ -301,13 +323,26 @@ object ApkInspector {
             }
         }
         val manifest = readManifestFromApk(apkFile)
-        require(manifest.packageName != HOST_APP_PACKAGE) {
-            "检测到的是宿主 App ($HOST_APP_PACKAGE)，请选择独立的 Xposed 模块 APK ($EXPECTED_MODULE_PACKAGE)"
+        if (manifest.packageName == HOST_APP_PACKAGE) {
+            throw ModuleValidationException(
+                ModuleValidationException.Reason.HOST_APP_SELECTED,
+                detail = manifest.packageName,
+                message = "Selected host app ($HOST_APP_PACKAGE). Choose the standalone Xposed module APK ($EXPECTED_MODULE_PACKAGE)."
+            )
         }
-        require(manifest.packageName == EXPECTED_MODULE_PACKAGE) {
-            "模块包名不匹配: ${manifest.packageName}（期望 $EXPECTED_MODULE_PACKAGE）"
+        if (manifest.packageName != EXPECTED_MODULE_PACKAGE) {
+            throw ModuleValidationException(
+                ModuleValidationException.Reason.PACKAGE_MISMATCH,
+                detail = manifest.packageName,
+                message = "Module package mismatch: ${manifest.packageName} (expected $EXPECTED_MODULE_PACKAGE)"
+            )
         }
-        require(hasXposedMeta) { "模块 APK 缺少 Xposed 元数据 (META-INF/xposed/)" }
+        if (!hasXposedMeta) {
+            throw ModuleValidationException(
+                ModuleValidationException.Reason.MISSING_XPOSED_META,
+                message = "Module APK is missing Xposed metadata (META-INF/xposed/)"
+            )
+        }
         return manifest
     }
 

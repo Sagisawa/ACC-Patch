@@ -32,7 +32,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="选择已安装浏览器"
+                android:text="@string/picker_title"
                 android:textColor="@color/fg_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -42,7 +42,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="加载中..."
+                android:text="@string/picker_loading"
                 android:textColor="@color/fg_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -53,7 +53,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checkable="true"
-            android:text="仅看推荐"
+            android:text="@string/picker_recommended_only"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -66,7 +66,7 @@
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="8dp"
-        android:hint="搜索应用名称或包名"
+        android:hint="@string/picker_search_hint"
         app:boxCornerRadiusBottomEnd="14dp"
         app:boxCornerRadiusBottomStart="14dp"
         app:boxCornerRadiusTopEnd="14dp"
@@ -112,7 +112,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:padding="24dp"
-            android:text="未找到匹配的应用"
+            android:text="@string/picker_empty"
             android:textColor="@color/fg_secondary"
             android:textSize="14sp"
             android:visibility="gone" />

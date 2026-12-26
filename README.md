@@ -1,5 +1,9 @@
 # accMobile (ACC Patch)
 
+<p align="center">
+  <b>简体中文</b> | <a href="README.en.md">English</a> | <a href="README.ja.md">日本語</a>
+</p>
+
 独立的 Android 免 PC 本地浏览器修补工具，用于为 [GBF-Accelerator](https://github.com/Sagisawa/GBF-Accelerator) 在手机端直接将 Xposed 加速模块注入基于 Android 系统原生 WebView 的浏览器（如 SkyLeap）。
 
 ## 界面预览

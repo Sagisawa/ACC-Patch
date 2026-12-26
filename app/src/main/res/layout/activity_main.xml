@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -72,7 +73,7 @@
                     android:background="@drawable/bg_badge_muted"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
-                    android:text="v0.1.0"
+                    tools:text="v0.1.0"
                     android:textColor="@color/fg_secondary"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -122,7 +123,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="选择目标浏览器"
+                            android:text="@string/target_empty_title"
                             android:textColor="@color/fg_primary"
                             android:textSize="17sp"
                             android:textStyle="bold" />
@@ -134,7 +135,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="2"
-                            android:text="支持 Android 系统原生 WebView（如 SkyLeap）"
+                            android:text="@string/target_empty_subtitle"
                             android:textColor="@color/fg_secondary"
                             android:textSize="12sp" />
 
@@ -177,7 +178,7 @@
                                 android:background="@drawable/bg_status_warn"
                                 android:paddingHorizontal="7dp"
                                 android:paddingVertical="2dp"
-                                android:text="自动还原"
+                                android:text="@string/pill_auto_unwrap"
                                 android:textColor="@color/warn"
                                 android:textSize="11sp"
                                 android:visibility="gone" />
@@ -192,7 +193,7 @@
                             android:lineSpacingExtra="2dp"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="6dp"
-                            android:text="建议先用原版浏览器确认能正常登录并游玩 GBF，再进行修补。"
+                            android:text="@string/target_non_skyleap_note"
                             android:textColor="@color/warn"
                             android:textSize="11.5sp"
                             android:visibility="gone" />
@@ -311,7 +312,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="加速模块"
+                                android:text="@string/module_title"
                                 android:textColor="@color/fg_primary"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -324,7 +325,7 @@
                                 android:background="@drawable/bg_status_ok"
                                 android:paddingHorizontal="6dp"
                                 android:paddingVertical="1.5dp"
-                                android:text="检测中"
+                                android:text="@string/module_badge_checking"
                                 android:textColor="@color/ok"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -336,7 +337,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="读取本地模块..."
+                            android:text="@string/module_loading"
                             android:textColor="@color/fg_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -434,7 +435,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="应用名称"
+                        android:text="@string/opt_app_label"
                         android:textColor="@color/fg_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -485,7 +486,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="运行日志"
+                        android:text="@string/logs_title"
                         android:textColor="@color/fg_primary"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
@@ -496,7 +497,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:text="点击展开"
+                        android:text="@string/logs_tap_expand"
                         android:textColor="@color/fg_secondary"
                         android:textSize="12sp" />
 
@@ -556,7 +557,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="2dp"
-                    android:text="暂不支持安卓版 ACGPower (acgp)，请配合 Clash、v2rayNG、Sing-box、UU、奇游或岛风go 等标准 TUN 工具使用。"
+                    android:text="@string/footnote_acgp"
                     android:textColor="@color/fg_secondary"
                     android:textSize="11.5sp" />
 
@@ -565,7 +566,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:lineSpacingExtra="2dp"
-                    android:text="修补非 SkyLeap 浏览器前，建议先确认原版能正常登录 GBF。"
+                    android:text="@string/footnote_browser_check"
                     android:textColor="@color/fg_secondary"
                     android:textSize="11.5sp" />
             </LinearLayout>

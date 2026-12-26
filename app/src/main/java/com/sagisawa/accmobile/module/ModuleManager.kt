@@ -3,6 +3,7 @@ package com.sagisawa.accmobile.module
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.sagisawa.accmobile.R
 import com.sagisawa.accmobile.apk.ApkInspector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -90,7 +91,7 @@ class ModuleManager(private val context: Context) {
             versionName = "",
             versionCode = 0L,
             sha256 = "",
-            sourceLabel = "未配置"
+            sourceLabel = ""
         )
     }
 
@@ -98,7 +99,7 @@ class ModuleManager(private val context: Context) {
         if (!cachedModuleFile.isFile || cachedModuleFile.length() == 0L) return null
         return runCatching {
             val info = ApkInspector.validateModuleApk(cachedModuleFile)
-            val src = runCatching { metaFile.readText().trim() }.getOrDefault("本地缓存")
+            val src = runCatching { metaFile.readText().trim() }.getOrDefault("local_cache")
             ModuleStatus(
                 file = cachedModuleFile,
                 versionName = info.versionName.ifEmpty { "unknown" },
@@ -118,7 +119,7 @@ class ModuleManager(private val context: Context) {
                 versionName = info.versionName.ifEmpty { "unknown" },
                 versionCode = info.versionCode,
                 sha256 = computeSha256(apk),
-                sourceLabel = "设备已安装模块"
+                sourceLabel = "installed_module"
             )
         }.getOrNull()
     }
@@ -211,13 +212,13 @@ class ModuleManager(private val context: Context) {
         try {
             val code = conn.responseCode
             if (code !in 200..299) {
-                throw IllegalStateException("查询 GitHub Release 失败（HTTP $code）")
+                throw IllegalStateException(context.getString(R.string.err_module_query_http, code))
             }
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val tag = json.optString("tag_name", "latest")
             val version = tag.removePrefix("v").removePrefix("V")
             val assets = json.optJSONArray("assets")
-                ?: throw IllegalStateException("Release $tag 未包含资产列表")
+                ?: throw IllegalStateException(context.getString(R.string.err_module_no_assets, tag))
 
             for (i in 0 until assets.length()) {
                 val a = assets.getJSONObject(i)
@@ -233,7 +234,7 @@ class ModuleManager(private val context: Context) {
                     }
                 }
             }
-            throw IllegalStateException("Release $tag 中未找到 Xposed ARM64 APK 资产")
+            throw IllegalStateException(context.getString(R.string.err_module_asset_missing, tag))
         } finally {
             conn.disconnect()
         }
@@ -244,10 +245,10 @@ class ModuleManager(private val context: Context) {
         onLog: (String) -> Unit
     ): ModuleStatus = withContext(Dispatchers.IO) {
         val remote = knownRemote ?: run {
-            onLog("[*] 正在查询 GitHub Release 最新模块...")
+            onLog(context.getString(R.string.log_module_querying))
             fetchLatestRelease().also { writeRemoteCache(it, System.currentTimeMillis()) }
         }
-        onLog("[*] 下载 ${remote.assetName} (${remote.tag})...")
+        onLog(context.getString(R.string.log_module_downloading, remote.assetName, remote.tag))
         val tmp = moduleDir.resolve("download.apk.tmp").apply { delete() }
         val dlConn = (URL(remote.downloadUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
@@ -258,7 +259,7 @@ class ModuleManager(private val context: Context) {
         try {
             val dlCode = dlConn.responseCode
             if (dlCode !in 200..299) {
-                throw IllegalStateException("下载模块失败（HTTP $dlCode）")
+                throw IllegalStateException(context.getString(R.string.err_module_download_http, dlCode))
             }
             val md = MessageDigest.getInstance("SHA-256")
             val buf = ByteArray(64 * 1024)
@@ -276,12 +277,12 @@ class ModuleManager(private val context: Context) {
             val actualSha = md.digest().joinToString("") { "%02x".format(it) }
             if (!remote.sha256.isNullOrEmpty() && !actualSha.equals(remote.sha256, ignoreCase = true)) {
                 tmp.delete()
-                throw IllegalStateException("模块 SHA-256 校验失败: 期望 ${remote.sha256}，实际 $actualSha")
+                throw IllegalStateException(context.getString(R.string.err_module_sha256_mismatch, remote.sha256, actualSha))
             }
 
             val status = importLocalModule(tmp, "GitHub Release ${remote.tag}")
             tmp.delete()
-            onLog("[+] 模块已更新: v${status.versionName} (code=${status.versionCode})")
+            onLog(context.getString(R.string.log_module_updated, status.versionName, status.versionCode))
             status
         } finally {
             dlConn.disconnect()

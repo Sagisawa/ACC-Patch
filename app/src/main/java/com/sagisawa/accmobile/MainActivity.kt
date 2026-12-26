@@ -29,6 +29,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.sagisawa.accmobile.apk.ApkInspector
 import com.sagisawa.accmobile.apk.ApksBundler
+import com.sagisawa.accmobile.apk.ModuleValidationException
 import com.sagisawa.accmobile.apk.PackageInspection
 import com.sagisawa.accmobile.apk.PackageUnwrapper
 import com.sagisawa.accmobile.install.InstallResultReceiver
@@ -115,15 +116,16 @@ class MainActivity : AppCompatActivity() {
             runCatching {
                 val temp = File(cacheDir, "imported_module.apk")
                 copyUriToFile(uri, temp)
-                val name = queryDisplayName(uri) ?: "本地 APK"
-                val status = moduleManager.importLocalModule(temp, "本地导入 ($name)")
+                val name = queryDisplayName(uri) ?: getString(R.string.local_apk_fallback)
+                val status = moduleManager.importLocalModule(temp, "local_import:$name")
                 temp.delete()
                 refreshModuleUi()
-                appendLog("[+] 已导入模块 v${status.versionName} (code=${status.versionCode})")
+                appendLog(getString(R.string.log_module_imported, status.versionName, status.versionCode))
             }.onFailure { e ->
+                val msg = formatError(e)
                 expandLogs(true)
-                appendLog("[-] 导入模块失败: ${e.message}")
-                toast("导入失败: ${e.message}")
+                appendLog(getString(R.string.log_module_import_failed, msg))
+                toast(getString(R.string.toast_import_failed, msg))
             }
         }
     }
@@ -147,16 +149,17 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         ApksBundler.writeApksArchive(outputs, out)
                     }
-                } ?: error("无法写入目标文件")
+                } ?: error(getString(R.string.err_cannot_write_file))
                 withContext(Dispatchers.Main) {
-                    appendLog("[+] 已导出到所选位置")
-                    toast("导出成功")
+                    appendLog(getString(R.string.log_export_success))
+                    toast(getString(R.string.toast_export_success))
                 }
             }.onFailure { e ->
+                val msg = formatError(e)
                 withContext(Dispatchers.Main) {
                     expandLogs(true)
-                    appendLog("[-] 导出失败: ${e.message}")
-                    toast("导出失败: ${e.message}")
+                    appendLog(getString(R.string.log_export_failed, msg))
+                    toast(getString(R.string.toast_export_failed, msg))
                 }
             }
         }
@@ -200,7 +203,7 @@ class MainActivity : AppCompatActivity() {
                 @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
-            tvAppVersionTag.text = "v${pi.versionName}"
+            tvAppVersionTag.text = getString(R.string.version_tag, pi.versionName.orEmpty())
         }
 
         InstallResultReceiver.listener = { success, msg ->
@@ -214,10 +217,10 @@ class MainActivity : AppCompatActivity() {
         refreshModuleUi()
         silentCheckModuleUpdate()
 
-        appendLog("[*] ACC Patch ready (ABI=${Build.SUPPORTED_ABIS.joinToString(",")}, Android ${Build.VERSION.RELEASE} API ${Build.VERSION.SDK_INT})")
+        appendLog(getString(R.string.log_ready, Build.SUPPORTED_ABIS.joinToString(","), Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
         if (!runtimeManager.isAbiSupported) {
             expandLogs(true)
-            appendLog("[-] 当前设备不支持 arm64-v8a，无法运行内置修补核心")
+            appendLog(getString(R.string.log_abi_unsupported))
             btnPatch.isEnabled = false
         }
     }
@@ -283,7 +286,7 @@ class MainActivity : AppCompatActivity() {
 
         btnUpdateModule.setOnClickListener {
             btnUpdateModule.isEnabled = false
-            tvModuleBadge.text = "下载中"
+            tvModuleBadge.text = getString(R.string.module_badge_downloading)
             tvModuleBadge.setBackgroundResource(R.drawable.bg_badge_soft)
             tvModuleBadge.setTextColor(getColor(R.color.accent))
             lifecycleScope.launch {
@@ -292,12 +295,13 @@ class MainActivity : AppCompatActivity() {
                 }.onSuccess {
                     latestRemoteModule = null
                     refreshModuleUi(verifiedUpToDate = true)
-                    toast("模块已更新")
+                    toast(getString(R.string.toast_module_updated))
                 }.onFailure { e ->
+                    val msg = formatError(e)
                     refreshModuleUi()
                     expandLogs(true)
-                    appendLog("[-] 在线更新模块失败: ${e.message}")
-                    toast("更新失败: ${e.message}")
+                    appendLog(getString(R.string.log_module_update_failed, msg))
+                    toast(getString(R.string.toast_module_update_failed, msg))
                 }
                 btnUpdateModule.isEnabled = activePatchJob?.isActive != true
             }
@@ -325,7 +329,7 @@ class MainActivity : AppCompatActivity() {
             if (activePatchJob?.isActive == true) {
                 patchRunner.cancel()
                 activePatchJob?.cancel()
-                appendLog("[*] 已请求取消修补任务")
+                appendLog(getString(R.string.log_cancel_requested))
                 return@setOnClickListener
             }
             startPatch()
@@ -357,49 +361,78 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateLogSummary() {
         tvLogCount.text = if (logsExpanded) {
-            "${logLines.size} 行"
+            getString(R.string.logs_line_count, logLines.size)
         } else {
-            if (logLines.isEmpty()) "点击展开" else "${logLines.size} 行 · 点击展开"
+            if (logLines.isEmpty()) {
+                getString(R.string.logs_tap_expand)
+            } else {
+                getString(R.string.logs_line_count_collapsed, logLines.size)
+            }
         }
     }
 
     private fun refreshModuleUi(verifiedUpToDate: Boolean = false) {
         val status = moduleManager.getCurrentModule()
         if (status.file == null) {
-            tvModuleBadge.text = "未配置"
+            tvModuleBadge.text = getString(R.string.module_badge_missing)
             tvModuleBadge.setBackgroundResource(R.drawable.bg_status_warn)
             tvModuleBadge.setTextColor(getColor(R.color.warn))
-            tvModuleSub.text = "点击「更新」自动获取最新模块"
+            tvModuleSub.text = getString(R.string.module_empty_desc)
             btnUpdateModule.setTextColor(getColor(R.color.accent))
             return
         }
 
-        val shortSource = when {
-            status.sourceLabel.startsWith("GitHub Release") -> "GitHub 官方发布"
-            else -> status.sourceLabel
-        }
-        tvModuleSub.text = "v${status.versionName} · $shortSource"
+        val shortSource = formatModuleSource(status.sourceLabel)
+        tvModuleSub.text = getString(R.string.module_sub_format, status.versionName, shortSource)
         val remote = latestRemoteModule
         when {
             remote != null && ModuleVersionComparator.isRemoteNewer(status.versionName, remote.versionName) -> {
-                tvModuleBadge.text = "新版 v${remote.versionName}"
+                tvModuleBadge.text = getString(R.string.module_badge_new_version, remote.versionName)
                 tvModuleBadge.setBackgroundResource(R.drawable.bg_status_warn)
                 tvModuleBadge.setTextColor(getColor(R.color.warn))
                 btnUpdateModule.setTextColor(getColor(R.color.warn))
             }
             verifiedUpToDate || remote != null -> {
-                tvModuleBadge.text = "已是最新"
+                tvModuleBadge.text = getString(R.string.module_badge_up_to_date)
                 tvModuleBadge.setBackgroundResource(R.drawable.bg_status_ok)
                 tvModuleBadge.setTextColor(getColor(R.color.ok))
                 btnUpdateModule.setTextColor(getColor(R.color.accent))
             }
             else -> {
-                tvModuleBadge.text = "就绪"
+                tvModuleBadge.text = getString(R.string.module_badge_ready)
                 tvModuleBadge.setBackgroundResource(R.drawable.bg_status_ok)
                 tvModuleBadge.setTextColor(getColor(R.color.ok))
                 btnUpdateModule.setTextColor(getColor(R.color.accent))
             }
         }
+    }
+
+    private fun formatModuleSource(raw: String): String = when {
+        raw.startsWith("GitHub Release") -> getString(R.string.module_source_github)
+        raw == "installed_module" || raw == "设备已安装模块" -> getString(R.string.module_source_installed)
+        raw == "local_cache" || raw == "本地缓存" -> getString(R.string.module_source_cache)
+        raw.startsWith("local_import:") -> getString(R.string.module_source_local_import, raw.removePrefix("local_import:"))
+        raw.startsWith("本地导入 (") && raw.endsWith(")") ->
+            getString(R.string.module_source_local_import, raw.removePrefix("本地导入 (").removeSuffix(")"))
+        else -> raw
+    }
+
+    private fun formatUnsupportedReason(inspection: PackageInspection): String = when {
+        inspection.unsupportedBrand != null -> getString(R.string.err_unsupported_brand, inspection.unsupportedBrand)
+        inspection.unsupportedEngine != null -> getString(R.string.err_unsupported_engine, inspection.unsupportedEngine)
+        else -> inspection.unsupportedReason ?: getString(R.string.err_unsupported_generic)
+    }
+
+    private fun formatError(e: Throwable): String = when (e) {
+        is ModuleValidationException -> when (e.reason) {
+            ModuleValidationException.Reason.MISSING_OR_EMPTY -> getString(R.string.err_module_missing_or_empty)
+            ModuleValidationException.Reason.HOST_APP_SELECTED ->
+                getString(R.string.err_module_is_host_app, ApkInspector.HOST_APP_PACKAGE, ApkInspector.EXPECTED_MODULE_PACKAGE)
+            ModuleValidationException.Reason.PACKAGE_MISMATCH ->
+                getString(R.string.err_module_package_mismatch, e.detail, ApkInspector.EXPECTED_MODULE_PACKAGE)
+            ModuleValidationException.Reason.MISSING_XPOSED_META -> getString(R.string.err_module_missing_xposed_meta)
+        }
+        else -> e.message.orEmpty()
     }
 
     private fun silentCheckModuleUpdate() {
@@ -409,7 +442,7 @@ class MainActivity : AppCompatActivity() {
             refreshModuleUi()
             val local = moduleManager.getCurrentModule()
             if (local.file != null && ModuleVersionComparator.isRemoteNewer(local.versionName, remote.versionName)) {
-                appendLog("[*] 检测到加速模块新版 ${remote.tag}（当前 v${local.versionName}），可点击【更新】升级")
+                appendLog(getString(R.string.log_module_new_available, remote.tag, local.versionName))
             }
         }
     }
@@ -419,36 +452,37 @@ class MainActivity : AppCompatActivity() {
         if (outputs.isEmpty()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
             MaterialAlertDialogBuilder(this)
-                .setTitle("需要安装权限")
-                .setMessage("请允许本应用安装未知应用，然后返回再次点击【立即安装】。")
-                .setPositiveButton("去授权") { _, _ ->
+                .setTitle(R.string.dialog_perm_title)
+                .setMessage(R.string.dialog_perm_message)
+                .setPositiveButton(R.string.dialog_perm_grant) { _, _ ->
                     startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
                 }
-                .setNegativeButton("取消", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show()
             return
         }
         val pkgName = selectedInspection?.packageName.orEmpty()
         val msg = if (pkgName == "com.dena.skyleap") {
-            "修补包使用本地密钥重签名，与官方签名不同。若手机已安装官方正版 SkyLeap，请先卸载正版再继续安装（否则会报签名冲突）。"
+            getString(R.string.dialog_install_skyleap_msg)
         } else {
-            "即将安装修补后的安装包（共 ${outputs.size} 个文件）。若与已安装版本签名不同，请先卸载原版。"
+            getString(R.string.dialog_install_generic_msg, outputs.size)
         }
         MaterialAlertDialogBuilder(this)
-            .setTitle("确认安装")
+            .setTitle(R.string.dialog_install_title)
             .setMessage(msg)
-            .setPositiveButton("继续安装") { _, _ ->
+            .setPositiveButton(R.string.dialog_install_confirm) { _, _ ->
                 lifecycleScope.launch {
                     runCatching {
                         PackageInstallerHelper.installApks(this@MainActivity, outputs, ::appendLog)
                     }.onFailure { e ->
+                        val err = formatError(e)
                         expandLogs(true)
-                        appendLog("[-] 提交安装失败: ${e.message}")
-                        toast("安装失败: ${e.message}")
+                        appendLog(getString(R.string.log_install_submit_failed, err))
+                        toast(getString(R.string.toast_install_submit_failed, err))
                     }
                 }
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(R.string.btn_cancel, null)
             .show()
     }
 
@@ -467,27 +501,29 @@ class MainActivity : AppCompatActivity() {
         elapsedMs: Long,
         verified: PackageInspection
     ) {
-        val summary = String.format(
-            Locale.US,
-            "共生成 %d 个文件（%.1f MB），耗时 %.1f 秒，输出 targetSdk=%d。",
-            outputs.size, totalMb, elapsedMs / 1000.0, verified.targetSdkVersion
+        val summary = getString(
+            R.string.dialog_patch_done_summary,
+            outputs.size,
+            totalMb,
+            elapsedMs / 1000.0,
+            verified.targetSdkVersion
         )
         val sdkNote = if (verified.targetSdkVersion >= 29) {
-            "\n\n注意：当前输出 targetSdk >= 29，在 Android 10+ 上可能导致内嵌核心无法启动。"
+            getString(R.string.dialog_patch_done_sdk_warn)
         } else {
             ""
         }
         val signNote = if (verified.packageName == "com.dena.skyleap") {
-            "\n提示：若手机上安装的是官方原版 SkyLeap，安装前需先卸载原版（签名不同无法直接覆盖）。"
+            getString(R.string.dialog_patch_done_sign_skyleap)
         } else {
-            "\n提示：若与已安装版本签名不同，安装前需先卸载原版。"
+            getString(R.string.dialog_patch_done_sign_generic)
         }
         MaterialAlertDialogBuilder(this)
-            .setTitle("修补完成，请安装以生效")
-            .setMessage("$summary\n\n修补包尚未自动安装，需要安装到手机后加速模块才会生效。$signNote$sdkNote")
-            .setPositiveButton("立即安装") { _, _ -> promptAndInstall() }
-            .setNeutralButton("导出保存") { _, _ -> startExport() }
-            .setNegativeButton("稍后再说", null)
+            .setTitle(R.string.dialog_patch_done_title)
+            .setMessage(getString(R.string.dialog_patch_done_body, summary, signNote, sdkNote))
+            .setPositiveButton(R.string.btn_install) { _, _ -> promptAndInstall() }
+            .setNeutralButton(R.string.dialog_patch_done_export) { _, _ -> startExport() }
+            .setNegativeButton(R.string.dialog_patch_done_later, null)
             .show()
     }
 
@@ -534,7 +570,7 @@ class MainActivity : AppCompatActivity() {
             btnPickInstalled.isEnabled = activePatchJob?.isActive != true
 
             if (items.isEmpty()) {
-                toast("未找到可选的已安装应用")
+                toast(getString(R.string.toast_no_installed_apps))
                 return@launch
             }
 
@@ -582,9 +618,10 @@ class MainActivity : AppCompatActivity() {
         }.onSuccess { (files, inspection, icon) ->
             applySelectedTarget(files, inspection, displayLabel, icon)
         }.onFailure { e ->
+            val msg = formatError(e)
             expandLogs(true)
-            appendLog("[-] 读取已安装应用失败: ${e.message}")
-            toast("读取失败: ${e.message}")
+            appendLog(getString(R.string.log_load_app_failed, msg))
+            toast(getString(R.string.toast_load_app_failed, msg))
         }
     }
 
@@ -635,7 +672,7 @@ class MainActivity : AppCompatActivity() {
                                         val n = zip.read(buf)
                                         if (n <= 0) break
                                         extractedBytes += n
-                                        require(extractedBytes <= 2L * 1024L * 1024L * 1024L) { "压缩包解压总大小超限" }
+                                        require(extractedBytes <= 2L * 1024L * 1024L * 1024L) { getString(R.string.err_archive_too_large) }
                                         out.write(buf, 0, n)
                                     }
                                 }
@@ -643,8 +680,8 @@ class MainActivity : AppCompatActivity() {
                                 zip.closeEntry()
                             }
                         }
-                    } ?: error("无法读取所选文件")
-                    require(collected.isNotEmpty()) { "压缩包中未找到 .apk 文件" }
+                    } ?: error(getString(R.string.err_cannot_read_file))
+                    require(collected.isNotEmpty()) { getString(R.string.err_archive_no_apk) }
                 } else {
                     val dest = inputDir.resolve("base.apk")
                     copyUriToFile(uri, dest)
@@ -671,9 +708,10 @@ class MainActivity : AppCompatActivity() {
         }.onSuccess { (files, inspection, icon) ->
             applySelectedTarget(files, inspection, inspection.packageName, icon)
         }.onFailure { e ->
+            val msg = formatError(e)
             expandLogs(true)
-            appendLog("[-] 解析安装包失败: ${e.message}")
-            toast("解析失败: ${e.message}")
+            appendLog(getString(R.string.log_parse_failed, msg))
+            toast(getString(R.string.toast_parse_failed, msg))
         }
     }
 
@@ -703,10 +741,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         tvTargetTitle.text = displayTitle.ifEmpty { inspection.packageName }
-        tvTargetSubtitle.text = "${inspection.packageName}  v${inspection.versionName}"
+        tvTargetSubtitle.text = getString(R.string.target_subtitle_format, inspection.packageName, inspection.versionName)
 
         targetMetaRow.visibility = View.VISIBLE
-        tvTargetPillStruct.text = if (inspection.isSplit) "分包 ${inspection.totalApks}" else "单包 APK"
+        tvTargetPillStruct.text = if (inspection.isSplit) {
+            getString(R.string.pill_split_count, inspection.totalApks)
+        } else {
+            getString(R.string.pill_single_apk)
+        }
         updateTargetSdkPill(inspection)
         tvTargetPillPatched.visibility = if (inspection.isAlreadyPatched) View.VISIBLE else View.GONE
 
@@ -717,21 +759,29 @@ class MainActivity : AppCompatActivity() {
         } else {
             tvTargetNote.visibility = View.GONE
             tvTargetWarning.visibility = View.VISIBLE
-            tvTargetWarning.text = inspection.unsupportedReason ?: "不支持该浏览器内核"
+            tvTargetWarning.text = formatUnsupportedReason(inspection)
             btnPatch.isEnabled = false
         }
 
-        appendLog("[+] 已加载目标: ${inspection.packageName} v${inspection.versionName} (${tvTargetPillStruct.text}, targetSdk=${inspection.targetSdkVersion})")
+        appendLog(
+            getString(
+                R.string.log_target_loaded,
+                inspection.packageName,
+                inspection.versionName,
+                tvTargetPillStruct.text.toString(),
+                inspection.targetSdkVersion
+            )
+        )
     }
 
     private fun updateTargetSdkPill(inspection: PackageInspection) {
         val current = inspection.targetSdkVersion
         if (swTargetSdk28.isChecked && current != 28) {
-            tvTargetPillSdk.text = "SDK $current → 28"
+            tvTargetPillSdk.text = getString(R.string.pill_sdk_override, current)
             tvTargetPillSdk.setBackgroundResource(R.drawable.bg_status_ok)
             tvTargetPillSdk.setTextColor(getColor(R.color.ok))
         } else {
-            tvTargetPillSdk.text = "SDK $current"
+            tvTargetPillSdk.text = getString(R.string.pill_sdk, current)
             val warn = current >= 29
             tvTargetPillSdk.setBackgroundResource(if (warn) R.drawable.bg_status_warn else R.drawable.bg_status_ok)
             tvTargetPillSdk.setTextColor(getColor(if (warn) R.color.warn else R.color.ok))
@@ -778,7 +828,7 @@ class MainActivity : AppCompatActivity() {
         val moduleStatus = moduleManager.getCurrentModule()
         val moduleFile = moduleStatus.file
         if (moduleFile == null) {
-            toast("请先点击【更新】获取或导入加速模块")
+            toast(getString(R.string.toast_module_required))
             return
         }
         val inputFiles = selectedInputApks
@@ -788,7 +838,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (!inspection.isSystemWebView) {
-            toast(inspection.unsupportedReason ?: "不支持该浏览器内核")
+            toast(formatUnsupportedReason(inspection))
             return
         }
 
@@ -799,8 +849,8 @@ class MainActivity : AppCompatActivity() {
             val freeMb = usableBytes / (1024L * 1024L)
             val needMb = minRequiredBytes / (1024L * 1024L)
             expandLogs(true)
-            appendLog("[-] 可用存储空间不足：当前 ${freeMb} MB，建议至少预留 ${needMb} MB")
-            toast("存储空间不足（需约 ${needMb} MB）")
+            appendLog(getString(R.string.log_low_storage, freeMb, needMb))
+            toast(getString(R.string.toast_low_storage, needMb))
             return
         }
 
@@ -814,6 +864,22 @@ class MainActivity : AppCompatActivity() {
             appLabel = etAppLabel.text?.toString().orEmpty(),
             maxHeapMb = heapMb
         )
+        val unwrapMessages = PackageUnwrapper.Messages(
+            start = getString(R.string.log_unwrap_start),
+            done = { count -> getString(R.string.log_unwrap_done, count) },
+            nested = { name -> getString(R.string.err_unwrap_nested, name) },
+            cleanupFailed = { name -> getString(R.string.err_unwrap_cleanup, name) }
+        )
+        val lspatchMessages = LspatchRunner.Messages(
+            noInput = getString(R.string.err_lspatch_no_input),
+            starting = { count, maxHeap -> getString(R.string.log_lspatch_starting, count, maxHeap) },
+            timeout = { min -> getString(R.string.err_lspatch_timeout, min) },
+            exitError = { code, summary -> getString(R.string.err_lspatch_exit, code, summary) },
+            noOutput = getString(R.string.err_lspatch_no_output),
+            labelLeadingDash = getString(R.string.err_label_leading_dash),
+            labelTooLong = getString(R.string.err_label_too_long),
+            labelControlChar = getString(R.string.err_label_control_char)
+        )
 
         showRunningDock()
         setInputsEnabled(false)
@@ -823,7 +889,7 @@ class MainActivity : AppCompatActivity() {
                 val startMs = System.currentTimeMillis()
                 val runtime = runtimeManager.ensureReady(::appendLog)
                 val cleanInputs = withContext(Dispatchers.IO) {
-                    PackageUnwrapper.unwrapIfNeeded(inputFiles, workRoot, ::appendLog)
+                    PackageUnwrapper.unwrapIfNeeded(inputFiles, workRoot, ::appendLog, unwrapMessages)
                 }
                 val outputs = patchRunner.run(
                     runtime = runtime,
@@ -831,29 +897,32 @@ class MainActivity : AppCompatActivity() {
                     inputApks = cleanInputs,
                     outputDir = outputDir,
                     options = options,
-                    onLog = ::appendLog
+                    onLog = ::appendLog,
+                    messages = lspatchMessages
                 )
                 val elapsed = System.currentTimeMillis() - startMs
                 val totalMb = outputs.sumOf { it.length() }.toDouble() / (1024.0 * 1024.0)
                 val verified = withContext(Dispatchers.IO) { ApkInspector.inspectApks(outputs) }
 
                 lastOutputApks = outputs
-                val summary = String.format(
-                    Locale.US,
-                    "修补完成 · %d 个文件 · %.1f MB · %.1fs · targetSdk=%d（需安装生效）",
-                    outputs.size, totalMb, elapsed / 1000.0, verified.targetSdkVersion
+                val summary = getString(
+                    R.string.dock_patch_done_summary,
+                    outputs.size,
+                    totalMb,
+                    elapsed / 1000.0,
+                    verified.targetSdkVersion
                 )
                 showDoneDock(summary)
-                appendLog(String.format(Locale.US, "[+] 全部完成！耗时 %.2fs，输出 targetSdk=%d（请安装修补包以生效）", elapsed / 1000.0, verified.targetSdkVersion))
+                appendLog(getString(R.string.log_patch_done, elapsed / 1000.0, verified.targetSdkVersion))
                 showPatchSuccessDialog(outputs, totalMb, elapsed, verified)
             } catch (_: CancellationException) {
                 showIdleDock()
-                appendLog("[*] 修补任务已取消")
+                appendLog(getString(R.string.log_patch_cancelled))
             } catch (e: Throwable) {
                 showIdleDock()
                 expandLogs(true)
-                appendLog("[-] 修补失败: ${e.message}")
-                toast("修补失败，已展开日志")
+                appendLog(getString(R.string.log_patch_failed, formatError(e)))
+                toast(getString(R.string.toast_patch_failed))
             } finally {
                 setInputsEnabled(true)
                 activePatchJob = null
@@ -868,7 +937,7 @@ class MainActivity : AppCompatActivity() {
                 input.copyTo(output)
                 output.fd.sync()
             }
-        } ?: error("无法打开所选文件")
+        } ?: error(getString(R.string.err_cannot_open_file))
     }
 
     private fun queryDisplayName(uri: Uri): String? {

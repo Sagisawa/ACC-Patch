@@ -82,9 +82,9 @@ object AppPickerBottomSheet {
             )
             adapter.submit(filtered)
             tvCount.text = if (filtered.size == items.size) {
-                "共 ${items.size} 个应用（推荐浏览器已置顶）"
+                context.getString(R.string.picker_count_all, items.size)
             } else {
-                "显示 ${filtered.size} / ${items.size} 个应用"
+                context.getString(R.string.picker_count_filtered, filtered.size, items.size)
             }
             tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
             rvApps.visibility = if (filtered.isEmpty()) View.GONE else View.VISIBLE
@@ -158,7 +158,11 @@ object AppPickerBottomSheet {
                 cancelIconLoad()
                 tvName.text = item.label
                 tvPkg.text = item.packageName
-                tvVer.text = if (item.versionName.isNotEmpty()) "v${item.versionName}" else ""
+                tvVer.text = if (item.versionName.isNotEmpty()) {
+                    itemView.context.getString(R.string.version_tag, item.versionName)
+                } else {
+                    ""
+                }
                 tvRecommended.visibility = if (item.isRecommended) View.VISIBLE else View.GONE
                 tvSplit.visibility = if (item.isSplit) View.VISIBLE else View.GONE
 

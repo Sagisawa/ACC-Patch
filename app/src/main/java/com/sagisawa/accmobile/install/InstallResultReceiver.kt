@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import com.sagisawa.accmobile.R
 
 /**
  * Receives callbacks from PackageInstaller.Session and forwards confirmation intents / status.
@@ -36,24 +37,24 @@ class InstallResultReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> {
-                listener?.invoke(true, "安装成功")
+                listener?.invoke(true, context.getString(R.string.install_success))
             }
             PackageInstaller.STATUS_FAILURE_ABORTED -> {
-                listener?.invoke(false, "已取消安装")
+                listener?.invoke(false, context.getString(R.string.install_aborted))
             }
             PackageInstaller.STATUS_FAILURE_CONFLICT -> {
-                listener?.invoke(false, "签名冲突：请先卸载原版浏览器再安装修补版 ($statusMsg)")
+                listener?.invoke(false, context.getString(R.string.install_conflict, statusMsg))
             }
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> {
-                listener?.invoke(false, "安装包与当前设备不兼容 ($statusMsg)")
+                listener?.invoke(false, context.getString(R.string.install_incompatible, statusMsg))
             }
             PackageInstaller.STATUS_FAILURE,
             PackageInstaller.STATUS_FAILURE_INVALID -> {
-                val hint = "（若使用小米 HyperOS/MIUI 等系统遇到分包安装失败，可点击【导出】生成 .apks 后用 SAI / Shizuku 安装）"
-                listener?.invoke(false, "安装失败 (code=$status): $statusMsg $hint")
+                val hint = context.getString(R.string.install_failed_rom_hint)
+                listener?.invoke(false, context.getString(R.string.install_failed_with_hint, status, statusMsg, hint))
             }
             else -> {
-                listener?.invoke(false, "安装失败 (code=$status): $statusMsg")
+                listener?.invoke(false, context.getString(R.string.install_failed_generic, status, statusMsg))
             }
         }
     }

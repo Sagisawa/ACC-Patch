@@ -1,0 +1,180 @@
+<resources>
+    <string name="app_subtitle">端末内パッチツール</string>
+    <string name="version_tag">v%1$s</string>
+
+    <!-- Target Hero -->
+    <string name="target_empty_title">対象ブラウザを選択</string>
+    <string name="target_empty_subtitle">Android 標準 WebView に対応（SkyLeap など）</string>
+    <string name="target_subtitle_format">%1$s  v%2$s</string>
+    <string name="pill_split_count">分割 %1$d</string>
+    <string name="pill_single_apk">単一 APK</string>
+    <string name="pill_sdk_override">SDK %1$d → 28</string>
+    <string name="pill_sdk">SDK %1$d</string>
+    <string name="pill_auto_unwrap">自動復元</string>
+    <string name="target_non_skyleap_note">パッチ前に、元のブラウザで GBF に正常ログイン・プレイできることを確認してください。</string>
+    <string name="btn_pick_installed">インストール済み</string>
+    <string name="btn_pick_file">APK / APKS</string>
+
+    <!-- Module Row -->
+    <string name="module_title">モジュール</string>
+    <string name="module_badge_checking">確認中</string>
+    <string name="module_badge_downloading">取得中</string>
+    <string name="module_badge_missing">未設定</string>
+    <string name="module_badge_new_version">新着 v%1$s</string>
+    <string name="module_badge_up_to_date">最新</string>
+    <string name="module_badge_ready">準備完了</string>
+    <string name="module_loading">ローカルモジュールを読み込み中...</string>
+    <string name="module_empty_desc">「更新」を押して最新モジュールを取得</string>
+    <string name="module_sub_format">v%1$s · %2$s</string>
+    <string name="module_source_github">GitHub 公式リリース</string>
+    <string name="module_source_installed">端末内モジュール</string>
+    <string name="module_source_cache">ローカルキャッシュ</string>
+    <string name="module_source_local_import">取込 (%1$s)</string>
+    <string name="btn_update_module">更新</string>
+    <string name="btn_import_module">取込</string>
+    <string name="local_apk_fallback">ローカル APK</string>
+
+    <!-- Options -->
+    <string name="opt_target_sdk_28">互換モード (targetSdk 28)</string>
+    <string name="opt_target_sdk_28_desc">Android 10+ での組み込みコア起動に必須</string>
+    <string name="opt_app_label">アプリ名</string>
+    <string name="hint_app_label">空欄で元の名前を維持</string>
+
+    <!-- Logs -->
+    <string name="logs_title">実行ログ</string>
+    <string name="logs_tap_expand">タップして展開</string>
+    <string name="logs_line_count">%1$d 行</string>
+    <string name="logs_line_count_collapsed">%1$d 行 · タップして展開</string>
+    <string name="btn_clear_logs">消去</string>
+
+    <!-- Footnotes -->
+    <string name="footnote_acgp">Android 版 ACGPower (acgp) には未対応です。Clash、v2rayNG、Sing-box、UU、Qiyou、島風go などの標準 TUN ツールをご利用ください。</string>
+    <string name="footnote_browser_check">SkyLeap 以外のブラウザにパッチを当てる前に、元の版で GBF に正常ログインできることを確認してください。</string>
+
+    <!-- Bottom Dock -->
+    <string name="btn_patch">パッチを開始</string>
+    <string name="btn_repatch">再パッチ</string>
+    <string name="btn_cancel">キャンセル</string>
+    <string name="btn_install">今すぐインストール</string>
+    <string name="btn_export">エクスポート</string>
+    <string name="dock_patch_done_summary">完了 · %1$d ファイル · %2$.1f MB · %3$.1fs · targetSdk=%4$d（要インストール）</string>
+
+    <!-- App Picker -->
+    <string name="picker_title">インストール済みブラウザを選択</string>
+    <string name="picker_loading">読み込み中...</string>
+    <string name="picker_recommended_only">推奨のみ</string>
+    <string name="picker_search_hint">アプリ名またはパッケージ名を検索</string>
+    <string name="picker_empty">一致するアプリが見つかりません</string>
+    <string name="picker_count_all">全 %1$d アプリ（推奨を先頭に固定）</string>
+    <string name="picker_count_filtered">%1$d / %2$d アプリを表示</string>
+    <string name="badge_recommended">推奨</string>
+    <string name="badge_split">分割</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_perm_title">インストール権限が必要です</string>
+    <string name="dialog_perm_message">不明なアプリのインストールを許可し、戻ってからもう一度「今すぐインストール」を押してください。</string>
+    <string name="dialog_perm_grant">設定を開く</string>
+    <string name="dialog_install_title">インストールの確認</string>
+    <string name="dialog_install_skyleap_msg">パッチ済みパッケージはローカル鍵で再署名されています。公式版 SkyLeap が入っている場合は、署名競合を避けるため先にアンインストールしてください。</string>
+    <string name="dialog_install_generic_msg">パッチ済みパッケージ（全 %1$d ファイル）をインストールします。既存アプリと署名が異なる場合は先に元の版をアンインストールしてください。</string>
+    <string name="dialog_install_confirm">続行</string>
+    <string name="dialog_patch_done_title">パッチ完了 — インストールで有効化</string>
+    <string name="dialog_patch_done_summary">%1$d ファイル（%2$.1f MB）を %3$.1f 秒で生成しました（出力 targetSdk=%4$d）。</string>
+    <string name="dialog_patch_done_body">%1$s\n\nパッチ済みパッケージは自動インストールされません。端末へインストール後にモジュールが有効になります。%2$s%3$s</string>
+    <string name="dialog_patch_done_sdk_warn">\n\n注意: 出力 targetSdk ≥ 29 の場合、Android 10+ で組み込みコアが起動できない可能性があります。</string>
+    <string name="dialog_patch_done_sign_skyleap">\n案内: 公式版 SkyLeap がインストール済みの場合は、署名が異なるため先に削除してください。</string>
+    <string name="dialog_patch_done_sign_generic">\n案内: 既存アプリと署名が異なる場合は、先に元の版を削除してください。</string>
+    <string name="dialog_patch_done_export">エクスポート</string>
+    <string name="dialog_patch_done_later">後で</string>
+
+    <!-- Toasts -->
+    <string name="toast_module_updated">モジュールを更新しました</string>
+    <string name="toast_module_update_failed">更新に失敗: %1$s</string>
+    <string name="toast_import_failed">取込に失敗: %1$s</string>
+    <string name="toast_export_success">エクスポートしました</string>
+    <string name="toast_export_failed">エクスポート失敗: %1$s</string>
+    <string name="toast_install_submit_failed">インストール失敗: %1$s</string>
+    <string name="toast_no_installed_apps">選択可能なアプリが見つかりません</string>
+    <string name="toast_load_app_failed">読み込み失敗: %1$s</string>
+    <string name="toast_parse_failed">解析失敗: %1$s</string>
+    <string name="toast_module_required">先に「更新」でモジュールを取得または取込してください</string>
+    <string name="toast_low_storage">空き容量不足（約 %1$d MB 必要）</string>
+    <string name="toast_patch_failed">パッチ失敗（ログを展開しました）</string>
+
+    <!-- Inspection & Validation Errors -->
+    <string name="err_unsupported_brand">%1$s は独立ブラウザエンジンのため非対応です（Android 標準 WebView のみ対応）</string>
+    <string name="err_unsupported_engine">独立ブラウザエンジン (%1$s) を検出しました。Android 標準 WebView のみ対応しています</string>
+    <string name="err_unsupported_generic">このブラウザエンジンには非対応です</string>
+    <string name="err_module_missing_or_empty">モジュール APK が存在しないか空です</string>
+    <string name="err_module_is_host_app">ホストアプリ (%1$s) が選択されました。独立した Xposed モジュール APK (%2$s) を選択してください</string>
+    <string name="err_module_package_mismatch">モジュールパッケージ名不一致: %1$s（期待値 %2$s）</string>
+    <string name="err_module_missing_xposed_meta">モジュール APK に Xposed メタデータ (META-INF/xposed/) がありません</string>
+    <string name="err_abi_unsupported">この端末は arm64-v8a に対応していません</string>
+
+    <!-- Install Result & Helper -->
+    <string name="install_success">インストール完了</string>
+    <string name="install_aborted">インストールをキャンセルしました</string>
+    <string name="install_conflict">署名競合: 元のブラウザをアンインストールしてから再試行してください (%1$s)</string>
+    <string name="install_incompatible">この端末とは互換性のないパッケージです (%1$s)</string>
+    <string name="install_failed_rom_hint">（Xiaomi HyperOS/MIUI 等で分割インストールに失敗する場合は、「エクスポート」で .apks を保存し SAI / Shizuku をご利用ください）</string>
+    <string name="install_failed_with_hint">インストール失敗 (code=%1$d): %2$s %3$s</string>
+    <string name="install_failed_generic">インストール失敗 (code=%1$d): %2$s</string>
+    <string name="install_err_no_apks">インストールする APK ファイルがありません</string>
+    <string name="log_install_write_session">[*] セッションへ書き込み中: %1$s</string>
+    <string name="log_install_commit">[*] セッションを送信し、システムの確認を待機中...</string>
+
+    <!-- ModuleManager -->
+    <string name="err_module_query_http">GitHub Release の照会に失敗しました（HTTP %1$d）</string>
+    <string name="err_module_no_assets">Release %1$s にアセット一覧が含まれていません</string>
+    <string name="err_module_asset_missing">Release %1$s に Xposed ARM64 APK が見つかりません</string>
+    <string name="err_module_download_http">モジュールのダウンロードに失敗しました（HTTP %1$d）</string>
+    <string name="err_module_sha256_mismatch">モジュール SHA-256 不一致: 期待値 %1$s、実際 %2$s</string>
+    <string name="log_module_querying">[*] GitHub Releases で最新モジュールを確認中...</string>
+    <string name="log_module_downloading">[*] %1$s (%2$s) をダウンロード中...</string>
+    <string name="log_module_updated">[+] モジュール更新完了: v%1$s (code=%2$d)</string>
+
+    <!-- JvmRuntimeManager -->
+    <string name="err_jvm_launcher_missing">組み込み JVM ランチャーが見つかりません: %1$s</string>
+    <string name="err_jvm_low_storage">空き容量不足（現在 %1$d MB、組み込み JVM 展開に約 160 MB 必要）</string>
+    <string name="log_jvm_unpacking">[*] 組み込み JVM ランタイムを準備中（初回のみ展開）...</string>
+    <string name="log_jvm_ready">[+] 組み込み JVM ランタイム準備完了</string>
+    <string name="log_jvm_extracting_lspatch">[*] 組み込み LSPatch コアを展開中...</string>
+
+    <!-- PackageUnwrapper & LspatchRunner -->
+    <string name="log_unwrap_start">[*] パッチ済みパッケージを検出しました。元 APK を抽出中...</string>
+    <string name="log_unwrap_done">[+] 元のパッケージを復元しました（%1$d ファイル）</string>
+    <string name="err_unwrap_nested">多重パッチ済みパッケージ (%1$s) を検出したため中止しました</string>
+    <string name="err_unwrap_cleanup">一時ファイルを削除できません: %1$s</string>
+    <string name="err_lspatch_no_input">入力 APK が指定されていません</string>
+    <string name="log_lspatch_starting">[*] ローカル LSPatch を起動中（入力 %1$d ファイル、最大ヒープ %2$dMB）...</string>
+    <string name="err_lspatch_timeout">LSPatch がタイムアウトしました（&gt;%1$d 分）</string>
+    <string name="err_lspatch_exit">LSPatch が失敗しました（終了コード %1$d）\n%2$s</string>
+    <string name="err_lspatch_no_output">LSPatch は終了しましたが APK が出力されませんでした</string>
+    <string name="err_label_leading_dash">アプリ名は \'-\' で始められません</string>
+    <string name="err_label_too_long">アプリ名は 128 バイト以内にしてください</string>
+    <string name="err_label_control_char">アプリ名に制御文字を含めることはできません</string>
+
+    <!-- MainActivity Logs & IO Errors -->
+    <string name="log_ready">[*] ACC Patch ready (ABI=%1$s, Android %2$s API %3$d)</string>
+    <string name="log_abi_unsupported">[-] arm64-v8a 非対応端末のため、組み込みパッチコアを実行できません</string>
+    <string name="log_module_imported">[+] モジュールを取り込みました: v%1$s (code=%2$d)</string>
+    <string name="log_module_import_failed">[-] モジュール取込失敗: %1$s</string>
+    <string name="log_module_update_failed">[-] モジュール更新失敗: %1$s</string>
+    <string name="log_module_new_available">[*] モジュール新版 %1$s を検出（現在 v%2$s）。「更新」で更新できます</string>
+    <string name="log_export_success">[+] 指定先へエクスポートしました</string>
+    <string name="log_export_failed">[-] エクスポート失敗: %1$s</string>
+    <string name="log_install_submit_failed">[-] インストール要求失敗: %1$s</string>
+    <string name="log_load_app_failed">[-] アプリ読み込み失敗: %1$s</string>
+    <string name="log_parse_failed">[-] パッケージ解析失敗: %1$s</string>
+    <string name="log_target_loaded">[+] 対象を読み込みました: %1$s v%2$s (%3$s, targetSdk=%4$d)</string>
+    <string name="log_cancel_requested">[*] パッチ処理のキャンセルを要求しました</string>
+    <string name="log_low_storage">[-] 空き容量不足: 現在 %1$d MB（最低 %2$d MB 推奨）</string>
+    <string name="log_patch_done">[+] 完了（%1$.2fs、出力 targetSdk=%2$d）。パッチ済みパッケージをインストールしてください</string>
+    <string name="log_patch_cancelled">[*] パッチ処理をキャンセルしました</string>
+    <string name="log_patch_failed">[-] パッチ失敗: %1$s</string>
+    <string name="err_cannot_open_file">選択したファイルを開けません</string>
+    <string name="err_cannot_write_file">出力先ファイルに書き込めません</string>
+    <string name="err_cannot_read_file">選択したファイルを読み込めません</string>
+    <string name="err_archive_too_large">アーカイブ展開サイズが上限を超えました</string>
+    <string name="err_archive_no_apk">アーカイブ内に .apk ファイルが見つかりません</string>
+</resources>

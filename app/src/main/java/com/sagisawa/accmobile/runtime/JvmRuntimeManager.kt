@@ -2,6 +2,7 @@ package com.sagisawa.accmobile.runtime
 
 import android.content.Context
 import android.os.Build
+import com.sagisawa.accmobile.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,12 +43,12 @@ class JvmRuntimeManager(private val context: Context) {
     suspend fun ensureReady(onLog: (String) -> Unit): InstalledRuntime = mutex.withLock {
         withContext(Dispatchers.IO) {
             if (!isAbiSupported) {
-                throw IllegalStateException("当前设备不支持 arm64-v8a 架构")
+                throw IllegalStateException(context.getString(R.string.err_abi_unsupported))
             }
 
             val launcher = File(context.applicationInfo.nativeLibraryDir, "libjava_exec.so")
             if (!launcher.isFile) {
-                throw IOException("未找到内置 JVM 启动器: ${launcher.absolutePath}")
+                throw IOException(context.getString(R.string.err_jvm_launcher_missing, launcher.absolutePath))
             }
 
             val expectedId = context.assets.open("jvm/runtime.id").bufferedReader().use { it.readText().trim() }
@@ -59,9 +60,9 @@ class JvmRuntimeManager(private val context: Context) {
                 val requiredBytes = 160L * 1024L * 1024L
                 if (usableBytes in 1 until requiredBytes) {
                     val freeMb = usableBytes / (1024L * 1024L)
-                    throw IOException("可用存储空间不足（当前 ${freeMb} MB，至少需要约 160 MB 以解压内置 JVM）")
+                    throw IOException(context.getString(R.string.err_jvm_low_storage, freeMb))
                 }
-                onLog("[*] 首次准备内置 JVM 运行环境（仅需解压一次）...")
+                onLog(context.getString(R.string.log_jvm_unpacking))
                 rootDir.mkdirs()
                 val staging = rootDir.resolve("runtime-$expectedId.staging").apply {
                     deleteRecursively()
@@ -81,7 +82,7 @@ class JvmRuntimeManager(private val context: Context) {
                             f.deleteRecursively()
                         }
                     }
-                    onLog("[+] 内置 JVM 运行环境就绪")
+                    onLog(context.getString(R.string.log_jvm_ready))
                 } catch (e: Throwable) {
                     staging.deleteRecursively()
                     throw e
@@ -90,7 +91,7 @@ class JvmRuntimeManager(private val context: Context) {
 
             val lspatchJar = rootDir.resolve("lspatch-$expectedId.jar")
             if (!lspatchJar.isFile || lspatchJar.length() == 0L) {
-                onLog("[*] 释放内置 LSPatch 核心...")
+                onLog(context.getString(R.string.log_jvm_extracting_lspatch))
                 val tmp = rootDir.resolve("lspatch.jar.tmp")
                 context.assets.open("jvm/lspatch.jar").use { input ->
                     FileOutputStream(tmp).use { output ->

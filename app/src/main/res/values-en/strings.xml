@@ -1,0 +1,180 @@
+<resources>
+    <string name="app_subtitle">On-device patcher</string>
+    <string name="version_tag">v%1$s</string>
+
+    <!-- Target Hero -->
+    <string name="target_empty_title">Select target browser</string>
+    <string name="target_empty_subtitle">Supports Android System WebView (e.g. SkyLeap)</string>
+    <string name="target_subtitle_format">%1$s  v%2$s</string>
+    <string name="pill_split_count">Split %1$d</string>
+    <string name="pill_single_apk">Single APK</string>
+    <string name="pill_sdk_override">SDK %1$d → 28</string>
+    <string name="pill_sdk">SDK %1$d</string>
+    <string name="pill_auto_unwrap">Auto-unwrap</string>
+    <string name="target_non_skyleap_note">Confirm the original browser can log in and play GBF before patching.</string>
+    <string name="btn_pick_installed">Installed apps</string>
+    <string name="btn_pick_file">APK / APKS</string>
+
+    <!-- Module Row -->
+    <string name="module_title">Module</string>
+    <string name="module_badge_checking">Checking</string>
+    <string name="module_badge_downloading">Downloading</string>
+    <string name="module_badge_missing">Not set</string>
+    <string name="module_badge_new_version">New v%1$s</string>
+    <string name="module_badge_up_to_date">Up to date</string>
+    <string name="module_badge_ready">Ready</string>
+    <string name="module_loading">Reading local module...</string>
+    <string name="module_empty_desc">Tap Update to download the latest module</string>
+    <string name="module_sub_format">v%1$s · %2$s</string>
+    <string name="module_source_github">GitHub Release</string>
+    <string name="module_source_installed">Installed module</string>
+    <string name="module_source_cache">Local cache</string>
+    <string name="module_source_local_import">Imported (%1$s)</string>
+    <string name="btn_update_module">Update</string>
+    <string name="btn_import_module">Import</string>
+    <string name="local_apk_fallback">Local APK</string>
+
+    <!-- Options -->
+    <string name="opt_target_sdk_28">Compatibility mode (targetSdk 28)</string>
+    <string name="opt_target_sdk_28_desc">Required on Android 10+ for embedded core</string>
+    <string name="opt_app_label">App name</string>
+    <string name="hint_app_label">Leave blank to keep original</string>
+
+    <!-- Logs -->
+    <string name="logs_title">Logs</string>
+    <string name="logs_tap_expand">Tap to expand</string>
+    <string name="logs_line_count">%1$d lines</string>
+    <string name="logs_line_count_collapsed">%1$d lines · Tap to expand</string>
+    <string name="btn_clear_logs">Clear</string>
+
+    <!-- Footnotes -->
+    <string name="footnote_acgp">Android ACGPower (acgp) is not supported yet. Use standard TUN tools such as Clash, v2rayNG, Sing-box, UU, Qiyou, or Shimakaze Go.</string>
+    <string name="footnote_browser_check">Before patching a browser other than SkyLeap, verify that the unpatched browser can log in to GBF normally.</string>
+
+    <!-- Bottom Dock -->
+    <string name="btn_patch">Start patching</string>
+    <string name="btn_repatch">Repatch</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_install">Install now</string>
+    <string name="btn_export">Export</string>
+    <string name="dock_patch_done_summary">Done · %1$d file(s) · %2$.1f MB · %3$.1fs · targetSdk=%4$d (install required)</string>
+
+    <!-- App Picker -->
+    <string name="picker_title">Select installed browser</string>
+    <string name="picker_loading">Loading...</string>
+    <string name="picker_recommended_only">Recommended</string>
+    <string name="picker_search_hint">Search app name or package</string>
+    <string name="picker_empty">No matching apps found</string>
+    <string name="picker_count_all">%1$d apps (recommended pinned first)</string>
+    <string name="picker_count_filtered">Showing %1$d / %2$d apps</string>
+    <string name="badge_recommended">Recommended</string>
+    <string name="badge_split">Split</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_perm_title">Install permission required</string>
+    <string name="dialog_perm_message">Allow installing unknown apps for ACC Patch, then return and tap Install now again.</string>
+    <string name="dialog_perm_grant">Open settings</string>
+    <string name="dialog_install_title">Confirm install</string>
+    <string name="dialog_install_skyleap_msg">The patched package is re-signed with a local key. If official SkyLeap is already installed, uninstall it first to avoid a signature conflict.</string>
+    <string name="dialog_install_generic_msg">Ready to install %1$d patched file(s). If the signature differs from the installed version, uninstall the original first.</string>
+    <string name="dialog_install_confirm">Install</string>
+    <string name="dialog_patch_done_title">Patch complete — install to apply</string>
+    <string name="dialog_patch_done_summary">Generated %1$d file(s) (%2$.1f MB) in %3$.1fs, output targetSdk=%4$d.</string>
+    <string name="dialog_patch_done_body">%1$s\n\nThe patched package is not installed automatically. Install it on your device to activate the module.%2$s%3$s</string>
+    <string name="dialog_patch_done_sdk_warn">\n\nNote: targetSdk ≥ 29 may prevent the embedded core from starting on Android 10+.</string>
+    <string name="dialog_patch_done_sign_skyleap">\nTip: If official SkyLeap is installed, uninstall it before installing the patched build (signatures differ).</string>
+    <string name="dialog_patch_done_sign_generic">\nTip: Uninstall the original app first if its signature differs.</string>
+    <string name="dialog_patch_done_export">Export</string>
+    <string name="dialog_patch_done_later">Later</string>
+
+    <!-- Toasts -->
+    <string name="toast_module_updated">Module updated</string>
+    <string name="toast_module_update_failed">Update failed: %1$s</string>
+    <string name="toast_import_failed">Import failed: %1$s</string>
+    <string name="toast_export_success">Export complete</string>
+    <string name="toast_export_failed">Export failed: %1$s</string>
+    <string name="toast_install_submit_failed">Install failed: %1$s</string>
+    <string name="toast_no_installed_apps">No selectable installed apps found</string>
+    <string name="toast_load_app_failed">Load failed: %1$s</string>
+    <string name="toast_parse_failed">Parse failed: %1$s</string>
+    <string name="toast_module_required">Tap Update to download or import the module first</string>
+    <string name="toast_low_storage">Not enough storage (~%1$d MB required)</string>
+    <string name="toast_patch_failed">Patch failed — logs expanded</string>
+
+    <!-- Inspection & Validation Errors -->
+    <string name="err_unsupported_brand">Detected %1$s using a standalone browser engine. Only Android System WebView browsers are supported.</string>
+    <string name="err_unsupported_engine">Detected standalone browser engine (%1$s). Only Android System WebView browsers are supported.</string>
+    <string name="err_unsupported_generic">Unsupported browser engine</string>
+    <string name="err_module_missing_or_empty">Module APK is missing or empty</string>
+    <string name="err_module_is_host_app">Selected the host app (%1$s). Choose the standalone Xposed module APK (%2$s).</string>
+    <string name="err_module_package_mismatch">Module package mismatch: %1$s (expected %2$s)</string>
+    <string name="err_module_missing_xposed_meta">Module APK is missing Xposed metadata (META-INF/xposed/)</string>
+    <string name="err_abi_unsupported">This device does not support arm64-v8a</string>
+
+    <!-- Install Result & Helper -->
+    <string name="install_success">Installed successfully</string>
+    <string name="install_aborted">Installation cancelled</string>
+    <string name="install_conflict">Signature conflict: uninstall the original browser before installing the patched build (%1$s)</string>
+    <string name="install_incompatible">Package is incompatible with this device (%1$s)</string>
+    <string name="install_failed_rom_hint">(On Xiaomi HyperOS/MIUI, if split install fails, tap Export to save .apks and install via SAI / Shizuku)</string>
+    <string name="install_failed_with_hint">Install failed (code=%1$d): %2$s %3$s</string>
+    <string name="install_failed_generic">Install failed (code=%1$d): %2$s</string>
+    <string name="install_err_no_apks">No APK files to install</string>
+    <string name="log_install_write_session">[*] Writing install session: %1$s</string>
+    <string name="log_install_commit">[*] Committing install session, waiting for system confirmation...</string>
+
+    <!-- ModuleManager -->
+    <string name="err_module_query_http">Failed to query GitHub Release (HTTP %1$d)</string>
+    <string name="err_module_no_assets">Release %1$s contains no assets list</string>
+    <string name="err_module_asset_missing">Xposed ARM64 APK asset not found in release %1$s</string>
+    <string name="err_module_download_http">Failed to download module (HTTP %1$d)</string>
+    <string name="err_module_sha256_mismatch">Module SHA-256 mismatch: expected %1$s, actual %2$s</string>
+    <string name="log_module_querying">[*] Checking latest module on GitHub Releases...</string>
+    <string name="log_module_downloading">[*] Downloading %1$s (%2$s)...</string>
+    <string name="log_module_updated">[+] Module updated: v%1$s (code=%2$d)</string>
+
+    <!-- JvmRuntimeManager -->
+    <string name="err_jvm_launcher_missing">Embedded JVM launcher not found: %1$s</string>
+    <string name="err_jvm_low_storage">Insufficient storage (%1$d MB free; ~160 MB required to unpack embedded JVM)</string>
+    <string name="log_jvm_unpacking">[*] Preparing embedded JVM runtime (one-time extraction)...</string>
+    <string name="log_jvm_ready">[+] Embedded JVM runtime ready</string>
+    <string name="log_jvm_extracting_lspatch">[*] Extracting embedded LSPatch core...</string>
+
+    <!-- PackageUnwrapper & LspatchRunner -->
+    <string name="log_unwrap_start">[*] Patched package detected, extracting original APK...</string>
+    <string name="log_unwrap_done">[+] Original package restored (%1$d file(s))</string>
+    <string name="err_unwrap_nested">Nested patched package detected (%1$s); aborted</string>
+    <string name="err_unwrap_cleanup">Failed to remove temp file: %1$s</string>
+    <string name="err_lspatch_no_input">No input APK provided</string>
+    <string name="log_lspatch_starting">[*] Starting local LSPatch process (%1$d input file(s), max heap %2$dMB)...</string>
+    <string name="err_lspatch_timeout">LSPatch timed out (&gt;%1$d min)</string>
+    <string name="err_lspatch_exit">LSPatch failed (exit code %1$d)\n%2$s</string>
+    <string name="err_lspatch_no_output">LSPatch exited without producing an output APK</string>
+    <string name="err_label_leading_dash">Custom app name cannot start with \'-\'</string>
+    <string name="err_label_too_long">Custom app name must not exceed 128 bytes</string>
+    <string name="err_label_control_char">Custom app name must not contain control characters</string>
+
+    <!-- MainActivity Logs & IO Errors -->
+    <string name="log_ready">[*] ACC Patch ready (ABI=%1$s, Android %2$s API %3$d)</string>
+    <string name="log_abi_unsupported">[-] Device does not support arm64-v8a; embedded patcher unavailable</string>
+    <string name="log_module_imported">[+] Imported module v%1$s (code=%2$d)</string>
+    <string name="log_module_import_failed">[-] Module import failed: %1$s</string>
+    <string name="log_module_update_failed">[-] Module update failed: %1$s</string>
+    <string name="log_module_new_available">[*] Module update available: %1$s (current v%2$s). Tap Update to upgrade</string>
+    <string name="log_export_success">[+] Exported to selected location</string>
+    <string name="log_export_failed">[-] Export failed: %1$s</string>
+    <string name="log_install_submit_failed">[-] Failed to submit install session: %1$s</string>
+    <string name="log_load_app_failed">[-] Failed to read installed app: %1$s</string>
+    <string name="log_parse_failed">[-] Failed to parse package: %1$s</string>
+    <string name="log_target_loaded">[+] Loaded target: %1$s v%2$s (%3$s, targetSdk=%4$d)</string>
+    <string name="log_cancel_requested">[*] Cancel requested for patch job</string>
+    <string name="log_low_storage">[-] Insufficient storage: %1$d MB free, at least %2$d MB recommended</string>
+    <string name="log_patch_done">[+] Done in %1$.2fs, output targetSdk=%2$d (install patched package to apply)</string>
+    <string name="log_patch_cancelled">[*] Patch job cancelled</string>
+    <string name="log_patch_failed">[-] Patch failed: %1$s</string>
+    <string name="err_cannot_open_file">Cannot open selected file</string>
+    <string name="err_cannot_write_file">Cannot write destination file</string>
+    <string name="err_cannot_read_file">Cannot read selected file</string>
+    <string name="err_archive_too_large">Archive extracted size exceeds limit</string>
+    <string name="err_archive_no_apk">No .apk files found inside archive</string>
+</resources>

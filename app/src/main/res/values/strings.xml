@@ -1,17 +1,181 @@
 <resources>
-    <string name="app_name">ACC Patch</string>
+    <string name="app_name" translatable="false">ACC Patch</string>
     <string name="app_subtitle">免 PC 本地修补</string>
-    <string name="btn_update_module">更新</string>
-    <string name="btn_import_module">导入</string>
+    <string name="version_tag">v%1$s</string>
+
+    <!-- Target Hero -->
+    <string name="target_empty_title">选择目标浏览器</string>
+    <string name="target_empty_subtitle">支持 Android 系统原生 WebView（如 SkyLeap）</string>
+    <string name="target_subtitle_format">%1$s  v%2$s</string>
+    <string name="pill_split_count">分包 %1$d</string>
+    <string name="pill_single_apk">单包 APK</string>
+    <string name="pill_sdk_override">SDK %1$d → 28</string>
+    <string name="pill_sdk">SDK %1$d</string>
+    <string name="pill_auto_unwrap">自动还原</string>
+    <string name="target_non_skyleap_note">建议先用原版浏览器确认能正常登录并游玩 GBF，再进行修补。</string>
     <string name="btn_pick_installed">已安装应用</string>
     <string name="btn_pick_file">APK / APKS</string>
+
+    <!-- Module Row -->
+    <string name="module_title">加速模块</string>
+    <string name="module_badge_checking">检测中</string>
+    <string name="module_badge_downloading">下载中</string>
+    <string name="module_badge_missing">未配置</string>
+    <string name="module_badge_new_version">新版 v%1$s</string>
+    <string name="module_badge_up_to_date">已是最新</string>
+    <string name="module_badge_ready">就绪</string>
+    <string name="module_loading">读取本地模块...</string>
+    <string name="module_empty_desc">点击「更新」自动获取最新模块</string>
+    <string name="module_sub_format">v%1$s · %2$s</string>
+    <string name="module_source_github">GitHub 官方发布</string>
+    <string name="module_source_installed">设备已安装模块</string>
+    <string name="module_source_cache">本地缓存</string>
+    <string name="module_source_local_import">本地导入 (%1$s)</string>
+    <string name="btn_update_module">更新</string>
+    <string name="btn_import_module">导入</string>
+    <string name="local_apk_fallback">本地 APK</string>
+
+    <!-- Options -->
     <string name="opt_target_sdk_28">兼容模式 (targetSdk 28)</string>
     <string name="opt_target_sdk_28_desc">Android 10+ 启动内嵌核心必需</string>
+    <string name="opt_app_label">应用名称</string>
     <string name="hint_app_label">留空保持原名</string>
+
+    <!-- Logs -->
+    <string name="logs_title">运行日志</string>
+    <string name="logs_tap_expand">点击展开</string>
+    <string name="logs_line_count">%1$d 行</string>
+    <string name="logs_line_count_collapsed">%1$d 行 · 点击展开</string>
+    <string name="btn_clear_logs">清空</string>
+
+    <!-- Footnotes -->
+    <string name="footnote_acgp">暂不支持安卓版 ACGPower (acgp)，请配合 Clash、v2rayNG、Sing-box、UU、奇游或岛风go 等标准 TUN 工具使用。</string>
+    <string name="footnote_browser_check">修补非 SkyLeap 浏览器前，建议先确认原版能正常登录 GBF。</string>
+
+    <!-- Bottom Dock -->
     <string name="btn_patch">开始修补</string>
     <string name="btn_repatch">重新修补</string>
     <string name="btn_cancel">取消</string>
     <string name="btn_install">立即安装</string>
     <string name="btn_export">导出</string>
-    <string name="btn_clear_logs">清空</string>
+    <string name="dock_patch_done_summary">修补完成 · %1$d 个文件 · %2$.1f MB · %3$.1fs · targetSdk=%4$d（需安装生效）</string>
+
+    <!-- App Picker -->
+    <string name="picker_title">选择已安装浏览器</string>
+    <string name="picker_loading">加载中...</string>
+    <string name="picker_recommended_only">仅看推荐</string>
+    <string name="picker_search_hint">搜索应用名称或包名</string>
+    <string name="picker_empty">未找到匹配的应用</string>
+    <string name="picker_count_all">共 %1$d 个应用（推荐浏览器已置顶）</string>
+    <string name="picker_count_filtered">显示 %1$d / %2$d 个应用</string>
+    <string name="badge_recommended">推荐</string>
+    <string name="badge_split">分包</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_perm_title">需要安装权限</string>
+    <string name="dialog_perm_message">请允许本应用安装未知应用，然后返回再次点击【立即安装】。</string>
+    <string name="dialog_perm_grant">去授权</string>
+    <string name="dialog_install_title">确认安装</string>
+    <string name="dialog_install_skyleap_msg">修补包使用本地密钥重签名，与官方签名不同。若手机已安装官方正版 SkyLeap，请先卸载正版再继续安装（否则会报签名冲突）。</string>
+    <string name="dialog_install_generic_msg">即将安装修补后的安装包（共 %1$d 个文件）。若与已安装版本签名不同，请先卸载原版。</string>
+    <string name="dialog_install_confirm">继续安装</string>
+    <string name="dialog_patch_done_title">修补完成，请安装以生效</string>
+    <string name="dialog_patch_done_summary">共生成 %1$d 个文件（%2$.1f MB），耗时 %3$.1f 秒，输出 targetSdk=%4$d。</string>
+    <string name="dialog_patch_done_body">%1$s\n\n修补包尚未自动安装，需要安装到手机后加速模块才会生效。%2$s%3$s</string>
+    <string name="dialog_patch_done_sdk_warn">\n\n注意：当前输出 targetSdk ≥ 29，在 Android 10+ 上可能导致内嵌核心无法启动。</string>
+    <string name="dialog_patch_done_sign_skyleap">\n提示：若手机上安装的是官方原版 SkyLeap，安装前需先卸载原版（签名不同无法直接覆盖）。</string>
+    <string name="dialog_patch_done_sign_generic">\n提示：若与已安装版本签名不同，安装前需先卸载原版。</string>
+    <string name="dialog_patch_done_export">导出保存</string>
+    <string name="dialog_patch_done_later">稍后再说</string>
+
+    <!-- Toasts -->
+    <string name="toast_module_updated">模块已更新</string>
+    <string name="toast_module_update_failed">更新失败: %1$s</string>
+    <string name="toast_import_failed">导入失败: %1$s</string>
+    <string name="toast_export_success">导出成功</string>
+    <string name="toast_export_failed">导出失败: %1$s</string>
+    <string name="toast_install_submit_failed">安装失败: %1$s</string>
+    <string name="toast_no_installed_apps">未找到可选的已安装应用</string>
+    <string name="toast_load_app_failed">读取失败: %1$s</string>
+    <string name="toast_parse_failed">解析失败: %1$s</string>
+    <string name="toast_module_required">请先点击【更新】获取或导入加速模块</string>
+    <string name="toast_low_storage">存储空间不足（需约 %1$d MB）</string>
+    <string name="toast_patch_failed">修补失败，已展开日志</string>
+
+    <!-- Inspection & Validation Errors -->
+    <string name="err_unsupported_brand">检测到 %1$s 采用独立浏览器内核，暂不支持（仅支持 Android 系统原生 WebView 浏览器）</string>
+    <string name="err_unsupported_engine">检测到独立浏览器引擎 (%1$s)，暂不支持（仅支持 Android 系统原生 WebView 浏览器）</string>
+    <string name="err_unsupported_generic">不支持该浏览器内核</string>
+    <string name="err_module_missing_or_empty">模块 APK 不存在或为空</string>
+    <string name="err_module_is_host_app">检测到的是宿主 App (%1$s)，请选择独立的 Xposed 模块 APK (%2$s)</string>
+    <string name="err_module_package_mismatch">模块包名不匹配: %1$s（期望 %2$s）</string>
+    <string name="err_module_missing_xposed_meta">模块 APK 缺少 Xposed 元数据 (META-INF/xposed/)</string>
+    <string name="err_abi_unsupported">当前设备不支持 arm64-v8a 架构</string>
+
+    <!-- Install Result & Helper -->
+    <string name="install_success">安装成功</string>
+    <string name="install_aborted">已取消安装</string>
+    <string name="install_conflict">签名冲突：请先卸载原版浏览器再安装修补版 (%1$s)</string>
+    <string name="install_incompatible">安装包与当前设备不兼容 (%1$s)</string>
+    <string name="install_failed_rom_hint">（若使用小米 HyperOS/MIUI 等系统遇到分包安装失败，可点击【导出】生成 .apks 后用 SAI / Shizuku 安装）</string>
+    <string name="install_failed_with_hint">安装失败 (code=%1$d): %2$s %3$s</string>
+    <string name="install_failed_generic">安装失败 (code=%1$d): %2$s</string>
+    <string name="install_err_no_apks">没有可安装的 APK 文件</string>
+    <string name="log_install_write_session">[*] 写入安装会话: %1$s</string>
+    <string name="log_install_commit">[*] 提交安装会话，等待系统确认...</string>
+
+    <!-- ModuleManager -->
+    <string name="err_module_query_http">查询 GitHub Release 失败（HTTP %1$d）</string>
+    <string name="err_module_no_assets">Release %1$s 未包含资产列表</string>
+    <string name="err_module_asset_missing">Release %1$s 中未找到 Xposed ARM64 APK 资产</string>
+    <string name="err_module_download_http">下载模块失败（HTTP %1$d）</string>
+    <string name="err_module_sha256_mismatch">模块 SHA-256 校验失败: 期望 %1$s，实际 %2$s</string>
+    <string name="log_module_querying">[*] 正在查询 GitHub Release 最新模块...</string>
+    <string name="log_module_downloading">[*] 下载 %1$s (%2$s)...</string>
+    <string name="log_module_updated">[+] 模块已更新: v%1$s (code=%2$d)</string>
+
+    <!-- JvmRuntimeManager -->
+    <string name="err_jvm_launcher_missing">未找到内置 JVM 启动器: %1$s</string>
+    <string name="err_jvm_low_storage">可用存储空间不足（当前 %1$d MB，至少需要约 160 MB 以解压内置 JVM）</string>
+    <string name="log_jvm_unpacking">[*] 首次准备内置 JVM 运行环境（仅需解压一次）...</string>
+    <string name="log_jvm_ready">[+] 内置 JVM 运行环境就绪</string>
+    <string name="log_jvm_extracting_lspatch">[*] 释放内置 LSPatch 核心...</string>
+
+    <!-- PackageUnwrapper & LspatchRunner -->
+    <string name="log_unwrap_start">[*] 检测到已修补安装包，正在提取原始 APK...</string>
+    <string name="log_unwrap_done">[+] 已还原原始安装包（共 %1$d 个文件）</string>
+    <string name="err_unwrap_nested">检测到嵌套修补包 (%1$s)，已中止以避免异常</string>
+    <string name="err_unwrap_cleanup">无法清理临时文件: %1$s</string>
+    <string name="err_lspatch_no_input">未提供输入 APK</string>
+    <string name="log_lspatch_starting">[*] 启动本地 LSPatch 子进程（共 %1$d 个输入文件，堆上限 %2$dMB）...</string>
+    <string name="err_lspatch_timeout">LSPatch 执行超时（&gt;%1$d 分钟）</string>
+    <string name="err_lspatch_exit">LSPatch 执行失败（退出码 %1$d）\n%2$s</string>
+    <string name="err_lspatch_no_output">LSPatch 已退出但未生成输出 APK</string>
+    <string name="err_label_leading_dash">自定义应用名不能以 \'-\' 开头</string>
+    <string name="err_label_too_long">自定义应用名长度不能超过 128 字节</string>
+    <string name="err_label_control_char">自定义应用名不能包含控制字符</string>
+
+    <!-- MainActivity Logs & IO Errors -->
+    <string name="log_ready">[*] ACC Patch ready (ABI=%1$s, Android %2$s API %3$d)</string>
+    <string name="log_abi_unsupported">[-] 当前设备不支持 arm64-v8a，无法运行内置修补核心</string>
+    <string name="log_module_imported">[+] 已导入模块 v%1$s (code=%2$d)</string>
+    <string name="log_module_import_failed">[-] 导入模块失败: %1$s</string>
+    <string name="log_module_update_failed">[-] 在线更新模块失败: %1$s</string>
+    <string name="log_module_new_available">[*] 检测到加速模块新版 %1$s（当前 v%2$s），可点击【更新】升级</string>
+    <string name="log_export_success">[+] 已导出到所选位置</string>
+    <string name="log_export_failed">[-] 导出失败: %1$s</string>
+    <string name="log_install_submit_failed">[-] 提交安装失败: %1$s</string>
+    <string name="log_load_app_failed">[-] 读取已安装应用失败: %1$s</string>
+    <string name="log_parse_failed">[-] 解析安装包失败: %1$s</string>
+    <string name="log_target_loaded">[+] 已加载目标: %1$s v%2$s (%3$s, targetSdk=%4$d)</string>
+    <string name="log_cancel_requested">[*] 已请求取消修补任务</string>
+    <string name="log_low_storage">[-] 可用存储空间不足：当前 %1$d MB，建议至少预留 %2$d MB</string>
+    <string name="log_patch_done">[+] 全部完成！耗时 %1$.2fs，输出 targetSdk=%2$d（请安装修补包以生效）</string>
+    <string name="log_patch_cancelled">[*] 修补任务已取消</string>
+    <string name="log_patch_failed">[-] 修补失败: %1$s</string>
+    <string name="err_cannot_open_file">无法打开所选文件</string>
+    <string name="err_cannot_write_file">无法写入目标文件</string>
+    <string name="err_cannot_read_file">无法读取所选文件</string>
+    <string name="err_archive_too_large">压缩包解压总大小超限</string>
+    <string name="err_archive_no_apk">压缩包中未找到 .apk 文件</string>
 </resources>

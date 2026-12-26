@@ -12,14 +12,26 @@ import java.util.zip.ZipFile
  */
 object PackageUnwrapper {
 
+    data class Messages(
+        val start: String = "[*] Patched package detected, extracting original APK...",
+        val done: (Int) -> String = { count -> "[+] Original package restored ($count file(s))" },
+        val nested: (String) -> String = { name -> "Nested patched package detected ($name); aborted" },
+        val cleanupFailed: (String) -> String = { name -> "Failed to remove temp file: $name" }
+    )
+
     private const val ORIGIN_ENTRY = "assets/lspatch/origin.apk"
     private const val MAX_SINGLE_ENTRY_BYTES = 1024L * 1024L * 1024L // 1 GiB
 
-    fun unwrapIfNeeded(apkFiles: List<File>, workDir: File, onLog: (String) -> Unit): List<File> {
+    fun unwrapIfNeeded(
+        apkFiles: List<File>,
+        workDir: File,
+        onLog: (String) -> Unit,
+        messages: Messages = Messages()
+    ): List<File> {
         val anyPatched = apkFiles.any { hasOriginEntry(it) }
         if (!anyPatched) return apkFiles
 
-        onLog("[*] 检测到已修补安装包，正在提取原始 APK...")
+        onLog(messages.start)
         val outDir = workDir.resolve("unwrapped").apply {
             deleteRecursively()
             mkdirs()
@@ -37,7 +49,7 @@ object PackageUnwrapper {
             val dest = outDir.resolve("origin_$idx.apk")
             extractOrigin(src, dest)
             require(!hasOriginEntry(dest)) {
-                "检测到嵌套修补包 (${src.name})，已中止以避免异常"
+                messages.nested(src.name)
             }
             extracted.add(dest to ApkInspector.readManifestFromApk(dest))
         }
@@ -47,7 +59,7 @@ object PackageUnwrapper {
         val usedNames = mutableSetOf("base.apk")
 
         val baseFile = outDir.resolve("base.apk")
-        moveFile(extracted[baseIndex].first, baseFile)
+        moveFile(extracted[baseIndex].first, baseFile, messages)
         result.add(baseFile)
 
         var splitIdx = 0
@@ -61,22 +73,22 @@ object PackageUnwrapper {
                 dup++
             }
             val splitFile = outDir.resolve(fileName)
-            moveFile(pair.first, splitFile)
+            moveFile(pair.first, splitFile, messages)
             result.add(splitFile)
             splitIdx++
         }
 
-        onLog("[+] 已还原原始安装包（共 ${result.size} 个文件）")
+        onLog(messages.done(result.size))
         return result
     }
 
-    private fun moveFile(src: File, dest: File) {
+    private fun moveFile(src: File, dest: File, messages: Messages) {
         if (src.absolutePath == dest.absolutePath) return
         if (dest.exists()) dest.delete()
         if (!src.renameTo(dest)) {
             src.copyTo(dest, overwrite = true)
             if (!src.delete()) {
-                throw IllegalStateException("无法清理临时文件: ${src.name}")
+                throw IllegalStateException(messages.cleanupFailed(src.name))
             }
         }
     }

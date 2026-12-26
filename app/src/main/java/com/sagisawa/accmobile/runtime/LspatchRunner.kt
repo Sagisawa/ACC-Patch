@@ -34,6 +34,17 @@ object LspatchHeapPolicy {
  */
 class LspatchRunner {
 
+    data class Messages(
+        val noInput: String = "No input APK provided",
+        val starting: (Int, Int) -> String = { count, heapMb -> "[*] Starting local LSPatch process ($count input file(s), max heap ${heapMb}MB)..." },
+        val timeout: (Long) -> String = { min -> "LSPatch timed out (>$min min)" },
+        val exitError: (Int, String) -> String = { code, summary -> "LSPatch failed (exit code $code)\n$summary" },
+        val noOutput: String = "LSPatch exited without producing an output APK",
+        val labelLeadingDash: String = "Custom app name cannot start with '-'",
+        val labelTooLong: String = "Custom app name must not exceed 128 bytes",
+        val labelControlChar: String = "Custom app name must not contain control characters"
+    )
+
     private val activeProcess = AtomicReference<Process?>(null)
     private val cancelled = AtomicBoolean(false)
 
@@ -48,10 +59,11 @@ class LspatchRunner {
         inputApks: List<File>,
         outputDir: File,
         options: LspatchOptions,
-        onLog: (String) -> Unit
+        onLog: (String) -> Unit,
+        messages: Messages = Messages()
     ): List<File> = withContext(Dispatchers.IO) {
-        require(inputApks.isNotEmpty()) { "未提供输入 APK" }
-        validateAppLabel(options.appLabel)
+        require(inputApks.isNotEmpty()) { messages.noInput }
+        validateAppLabel(options.appLabel, messages)
 
         outputDir.deleteRecursively()
         outputDir.mkdirs()
@@ -82,7 +94,7 @@ class LspatchRunner {
         }
         inputApks.forEach { cmd.add(it.absolutePath) }
 
-        onLog("[*] 启动本地 LSPatch 子进程（共 ${inputApks.size} 个输入文件，堆上限 ${heapMb}MB）...")
+        onLog(messages.starting(inputApks.size, heapMb))
         val pb = ProcessBuilder(cmd).apply {
             directory(runtime.tempDir)
             environment()["LD_LIBRARY_PATH"] = runtime.ldLibraryPath
@@ -124,7 +136,7 @@ class LspatchRunner {
             if (!finished) {
                 process.destroyForcibly()
                 readerThread.join(1000)
-                throw IllegalStateException("LSPatch 执行超时（>${options.timeoutMinutes} 分钟）")
+                throw IllegalStateException(messages.timeout(options.timeoutMinutes))
             }
             readerThread.join(3000)
 
@@ -134,7 +146,7 @@ class LspatchRunner {
             }
             if (exitCode != 0) {
                 val summary = synchronized(tailLines) { tailLines.joinToString("\n") }
-                throw IllegalStateException("LSPatch 执行失败（退出码 $exitCode）\n$summary")
+                throw IllegalStateException(messages.exitError(exitCode, summary))
             }
 
             val outputs = outputDir.listFiles()
@@ -142,7 +154,7 @@ class LspatchRunner {
                 ?.sortedBy { it.name }
                 .orEmpty()
             if (outputs.isEmpty()) {
-                throw IllegalStateException("LSPatch 已退出但未生成输出 APK")
+                throw IllegalStateException(messages.noOutput)
             }
             outputs
         } finally {
@@ -152,11 +164,11 @@ class LspatchRunner {
         }
     }
 
-    private fun validateAppLabel(raw: String) {
+    private fun validateAppLabel(raw: String, messages: Messages) {
         if (raw.isEmpty()) return
         val trimmed = raw.trim()
-        require(!raw.startsWith("-") && !trimmed.startsWith("-")) { "自定义应用名不能以 '-' 开头" }
-        require(raw.toByteArray(Charsets.UTF_8).size <= 128) { "自定义应用名长度不能超过 128 字节" }
-        require(raw.none { it.code < 0x20 || it.code == 0x7F }) { "自定义应用名不能包含控制字符" }
+        require(!raw.startsWith("-") && !trimmed.startsWith("-")) { messages.labelLeadingDash }
+        require(raw.toByteArray(Charsets.UTF_8).size <= 128) { messages.labelTooLong }
+        require(raw.none { it.code < 0x20 || it.code == 0x7F }) { messages.labelControlChar }
     }
 }
