@@ -48,9 +48,11 @@
 
 ## 互換性と検証範囲
 
-- **実機検証済み（Environment Verified）**: OnePlus 13（ColorOS / Android 16 / API 36 / `arm64-v8a`）にて、単一 APK および SkyLeap の 5 分割 Split APK パッチ、モジュールのサイレント更新確認（6 時間キャッシュ TTL）、インストール案内フローを確認済み。
+- **実機検証済み（Environment Verified）**:
+  - OnePlus 13（ColorOS / Android 16 / API 36 / `arm64-v8a`）: 単一 APK および SkyLeap の 5 分割 Split APK パッチ、モジュールのサイレント更新確認（6 時間キャッシュ TTL）、インストール案内フローを確認済み。
+  - Xiaomi 12s Pro（HyperOS 2–3 / Android 15、ユーザー報告）: 分割 APK の直接インストールと起動が正常に動作。
 - **既知の制限**: `arm64-v8a` および Android システム標準 WebView ベースのブラウザのみ対応しています（`SkyLeap` 推奨、独立した Chromium / Gecko エンジンは非対応）。Android 版 ACGPower（`acgp`）には非対応です。SkyLeap 以外のブラウザにパッチを当てる前に、元のブラウザで GBF に正常ログインできることを確認してください。
-- **現環境で未検証（Not verified in current environment）**: MIUI / HyperOS などの ROM における標準分割インストール挙動（失敗時は `.apks` をエクスポートして SAI / Shizuku でインストールする案内を表示）、Android 8–15、16 KB ページサイズ端末、および 4 GB RAM 端末での大容量 APK 処理。
+- **現環境で未検証（Not verified in current environment）**: 旧バージョンの MIUI / HyperOS における標準分割インストール挙動（失敗時は `.apks` をエクスポートして SAI / Shizuku でインストールする案内を表示）、Android 8–14、16 KB ページサイズ端末、および 4 GB RAM 端末での大容量 APK 処理。
 
 ## ライセンスと謝辞
 

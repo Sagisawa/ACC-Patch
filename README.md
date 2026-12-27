@@ -48,9 +48,11 @@
 
 ## 兼容性与验证边界
 
-- **已实机验证（Environment Verified）**：OnePlus 13（ColorOS / Android 16 / API 36 / `arm64-v8a`），单包与 SkyLeap 5 个 Split APK 修补、模块静默更新检测（6 小时缓存节流）、安装引导流程。
+- **已实机验证（Environment Verified）**：
+  - OnePlus 13（ColorOS / Android 16 / API 36 / `arm64-v8a`）：单包与 SkyLeap 5 个 Split APK 修补、模块静默更新检测（6 小时缓存节流）、安装引导流程。
+  - 小米 12s Pro（HyperOS 2–3 / Android 15，用户实测反馈）：分包直装与启动正常。
 - **已知限制**：仅支持 `arm64-v8a` 与 Android 系统原生 WebView 浏览器（优先 `SkyLeap`，不支持独立 Chromium/Gecko 内核）；暂不支持安卓版 ACGPower (`acgp`)；修补非 SkyLeap 浏览器前建议先确认原版可正常登录 GBF。
-- **尚未在多机型验证（Not verified in current environment）**：MIUI / HyperOS 等 ROM 的原生分包安装行为（失败时已提示导出 `.apks` 配合 SAI / Shizuku 安装）、Android 8–15、16 KB 内存页设备以及 4 GB 低内存机型超大 APK 场景。
+- **尚未在多机型验证（Not verified in current environment）**：较早版本 MIUI / HyperOS 的原生分包安装行为（失败时已提示导出 `.apks` 配合 SAI / Shizuku 安装）、Android 8–14、16 KB 内存页设备以及 4 GB 低内存机型超大 APK 场景。
 
 ## 版权与开源协议
 

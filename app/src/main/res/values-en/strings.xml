@@ -131,11 +131,17 @@
 
     <!-- ModuleManager -->
     <string name="err_module_query_http">Failed to query GitHub Release (HTTP %1$d)</string>
+    <string name="err_module_rate_limited">GitHub rate limit reached (HTTP %1$d). Shared proxy IPs often hit the anonymous API limit (60 req/hr). Switch nodes and retry, or tap Import to load a local module APK.</string>
+    <string name="err_module_untrusted_url">Blocked untrusted GitHub download URL</string>
+    <string name="err_module_too_many_redirects">Too many download redirects</string>
     <string name="err_module_no_assets">Release %1$s contains no assets list</string>
     <string name="err_module_asset_missing">Xposed ARM64 APK asset not found in release %1$s</string>
     <string name="err_module_download_http">Failed to download module (HTTP %1$d)</string>
     <string name="err_module_sha256_mismatch">Module SHA-256 mismatch: expected %1$s, actual %2$s</string>
     <string name="log_module_querying">[*] Checking latest module on GitHub Releases...</string>
+    <string name="log_module_fallback_redirect">[*] GitHub API rate-limited (HTTP %1$d); resolved %2$s via release redirect...</string>
+    <string name="log_module_fallback_cache">[*] GitHub API rate-limited (HTTP %1$d); reusing cached metadata for %2$s</string>
+    <string name="log_module_redirect_no_digest">[*] Note: API digest unavailable; validating official download host and module metadata only</string>
     <string name="log_module_downloading">[*] Downloading %1$s (%2$s)...</string>
     <string name="log_module_updated">[+] Module updated: v%1$s (code=%2$d)</string>
 

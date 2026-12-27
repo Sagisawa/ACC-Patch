@@ -129,11 +129,17 @@
 
     <!-- ModuleManager -->
     <string name="err_module_query_http">GitHub Release の照会に失敗しました（HTTP %1$d）</string>
+    <string name="err_module_rate_limited">GitHub のリクエスト制限（HTTP %1$d）に達しました。共有プロキシ IP では匿名 API 制限（60 回/時）にかかりやすいため、ノードを切り替えて再試行するか「取込」でローカル APK を指定してください。</string>
+    <string name="err_module_untrusted_url">信頼できない GitHub ダウンロード URL をブロックしました</string>
+    <string name="err_module_too_many_redirects">ダウンロードのリダイレクト回数が上限を超えました</string>
     <string name="err_module_no_assets">Release %1$s にアセット一覧が含まれていません</string>
     <string name="err_module_asset_missing">Release %1$s に Xposed ARM64 APK が見つかりません</string>
     <string name="err_module_download_http">モジュールのダウンロードに失敗しました（HTTP %1$d）</string>
     <string name="err_module_sha256_mismatch">モジュール SHA-256 不一致: 期待値 %1$s、実際 %2$s</string>
     <string name="log_module_querying">[*] GitHub Releases で最新モジュールを確認中...</string>
+    <string name="log_module_fallback_redirect">[*] GitHub API 制限（HTTP %1$d）のためリダイレクト経由で %2$s を取得中...</string>
+    <string name="log_module_fallback_cache">[*] GitHub API 制限（HTTP %1$d）のためキャッシュ済みの %2$s を使用します</string>
+    <string name="log_module_redirect_no_digest">[*] 補足: API ダイジェスト未取得のため、公式 URL とモジュール構造のみ検証します</string>
     <string name="log_module_downloading">[*] %1$s (%2$s) をダウンロード中...</string>
     <string name="log_module_updated">[+] モジュール更新完了: v%1$s (code=%2$d)</string>
 

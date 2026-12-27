@@ -291,7 +291,11 @@ class MainActivity : AppCompatActivity() {
             tvModuleBadge.setTextColor(getColor(R.color.accent))
             lifecycleScope.launch {
                 runCatching {
-                    moduleManager.downloadLatestFromGitHub(knownRemote = null, onLog = ::appendLog)
+                    val localVer = moduleManager.getCurrentModule().versionName
+                    val knownNewer = latestRemoteModule?.takeIf {
+                        localVer.isEmpty() || ModuleVersionComparator.isRemoteNewer(localVer, it.versionName)
+                    }
+                    moduleManager.downloadLatestFromGitHub(knownRemote = knownNewer, onLog = ::appendLog)
                 }.onSuccess {
                     latestRemoteModule = null
                     refreshModuleUi(verifiedUpToDate = true)

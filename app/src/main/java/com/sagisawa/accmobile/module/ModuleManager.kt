@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import java.security.MessageDigest
 
@@ -27,8 +28,77 @@ data class RemoteModuleInfo(
     val versionName: String,
     val assetName: String,
     val downloadUrl: String,
-    val sha256: String?
+    val sha256: String?,
+    val etag: String? = null
 )
+
+private class ModuleHttpException(val statusCode: Int, message: String) : IllegalStateException(message)
+
+/**
+ * Pure-Kotlin helpers for GitHub Release redirect parsing and URL/host validation.
+ */
+object ModuleReleaseHelper {
+    const val REPO = "Sagisawa/GBF-Accelerator"
+    const val LATEST_API_URL = "https://api.github.com/repos/$REPO/releases/latest"
+    const val LATEST_WEB_URL = "https://github.com/$REPO/releases/latest"
+    const val RELEASE_TAG_PREFIX = "https://github.com/$REPO/releases/tag/"
+    const val DOWNLOAD_PREFIX = "https://github.com/$REPO/releases/download/"
+
+    private val safeTagRegex = Regex("""^[A-Za-z0-9][A-Za-z0-9._-]*$""")
+
+    fun isSafeTag(tag: String): Boolean =
+        tag.isNotEmpty() && !tag.contains("..") && safeTagRegex.matches(tag)
+
+    fun extractTagFromLocation(location: String?): String? {
+        if (location.isNullOrBlank()) return null
+        val trimmed = location.trim()
+        val parsed = runCatching { URI(trimmed) }.getOrNull() ?: return null
+        if (!parsed.scheme.equals("https", ignoreCase = true)) return null
+        if (!parsed.host.equals("github.com", ignoreCase = true)) return null
+        val rawPath = parsed.path.orEmpty()
+        val expectedPathPrefix = "/$REPO/releases/tag/"
+        if (!rawPath.startsWith(expectedPathPrefix)) return null
+        val tag = rawPath.removePrefix(expectedPathPrefix).substringBefore('/').substringBefore('?').substringBefore('#')
+        return tag.takeIf { isSafeTag(it) }
+    }
+
+    fun buildFallbackRemoteInfo(tag: String, cached: RemoteModuleInfo? = null): RemoteModuleInfo? {
+        if (!isSafeTag(tag)) return null
+        if (cached != null && cached.tag == tag && isTrustedDownloadUrl(cached.downloadUrl)) {
+            return cached
+        }
+        val version = tag.removePrefix("v").removePrefix("V")
+        val assetName = "GBF_Accelerator_${tag}_Xposed_arm64.apk"
+        val url = "${DOWNLOAD_PREFIX}${tag}/${assetName}"
+        return RemoteModuleInfo(
+            tag = tag,
+            versionName = version,
+            assetName = assetName,
+            downloadUrl = url,
+            sha256 = null,
+            etag = null
+        )
+    }
+
+    fun isTrustedDownloadUrl(rawUrl: String): Boolean {
+        val parsed = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return false
+        if (!parsed.scheme.equals("https", ignoreCase = true)) return false
+        if (!parsed.host.equals("github.com", ignoreCase = true)) return false
+        val path = parsed.path.orEmpty()
+        return rawUrl.trim().startsWith(DOWNLOAD_PREFIX) && !path.contains("..")
+    }
+
+    fun isAllowedRedirectUrl(rawUrl: String): Boolean {
+        val parsed = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return false
+        if (!parsed.scheme.equals("https", ignoreCase = true)) return false
+        val host = parsed.host?.lowercase().orEmpty()
+        return host == "github.com" ||
+            host == "githubusercontent.com" ||
+            host.endsWith(".githubusercontent.com")
+    }
+
+    fun isRateLimitStatus(statusCode: Int): Boolean = statusCode == 403 || statusCode == 429
+}
 
 object ModuleVersionComparator {
     fun normalizeVersion(raw: String): List<Int> {
@@ -72,6 +142,8 @@ class ModuleManager(private val context: Context) {
 
     companion object {
         const val CHECK_TTL_MS = 6L * 60L * 60L * 1000L // 6 hours to respect GitHub anonymous rate limits
+        private const val USER_AGENT = "ACC-Patch"
+        private const val MAX_REDIRECTS = 10
     }
 
     fun getCurrentModule(): ModuleStatus {
@@ -158,13 +230,16 @@ class ModuleManager(private val context: Context) {
         )
     }
 
-    suspend fun checkLatestRelease(force: Boolean = false): RemoteModuleInfo? = withContext(Dispatchers.IO) {
+    suspend fun checkLatestRelease(
+        force: Boolean = false,
+        onLog: ((String) -> Unit)? = null
+    ): RemoteModuleInfo? = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val cached = readRemoteCache()
         if (!force && cached != null && !ModuleVersionComparator.shouldRefreshCache(cached.second, now, CHECK_TTL_MS)) {
             return@withContext cached.first
         }
-        val fetched = runCatching { fetchLatestRelease() }.getOrNull()
+        val fetched = runCatching { fetchLatestRelease(cached?.first, onLog) }.getOrNull()
         if (fetched != null) {
             writeRemoteCache(fetched, now)
             return@withContext fetched
@@ -182,8 +257,11 @@ class ModuleManager(private val context: Context) {
             val asset = json.optString("asset_name", "")
             val url = json.optString("download_url", "")
             val sha = json.optString("sha256", "").ifEmpty { null }
-            if (tag.isEmpty() || url.isEmpty() || asset.isEmpty()) return null
-            RemoteModuleInfo(tag, version, asset, url, sha) to checkedAt
+            val etag = json.optString("etag", "").ifEmpty { null }
+            if (tag.isEmpty() || url.isEmpty() || asset.isEmpty() || !ModuleReleaseHelper.isTrustedDownloadUrl(url)) {
+                return null
+            }
+            RemoteModuleInfo(tag, version, asset, url, sha, etag) to checkedAt
         }.getOrNull()
     }
 
@@ -196,26 +274,50 @@ class ModuleManager(private val context: Context) {
                 put("asset_name", info.assetName)
                 put("download_url", info.downloadUrl)
                 put("sha256", info.sha256.orEmpty())
+                put("etag", info.etag.orEmpty())
             }
             remoteCacheFile.writeText(json.toString())
         }
     }
 
-    private fun fetchLatestRelease(): RemoteModuleInfo {
-        val apiUrl = "https://api.github.com/repos/Sagisawa/GBF-Accelerator/releases/latest"
-        val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+    private fun fetchLatestRelease(
+        cached: RemoteModuleInfo?,
+        onLog: ((String) -> Unit)? = null
+    ): RemoteModuleInfo {
+        val conn = (URL(ModuleReleaseHelper.LATEST_API_URL).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 15_000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "accMobile")
+            setRequestProperty("User-Agent", USER_AGENT)
+            if (!cached?.etag.isNullOrEmpty()) {
+                setRequestProperty("If-None-Match", cached?.etag)
+            }
         }
         try {
             val code = conn.responseCode
+            if (code == HttpURLConnection.HTTP_NOT_MODIFIED && cached != null) {
+                return cached
+            }
+            if (ModuleReleaseHelper.isRateLimitStatus(code)) {
+                val fallback = resolveLatestViaWebRedirect(cached, code, onLog)
+                if (fallback != null) {
+                    return fallback
+                }
+                if (cached != null) {
+                    onLog?.invoke(context.getString(R.string.log_module_fallback_cache, code, cached.tag))
+                    return cached
+                }
+                throw ModuleHttpException(code, context.getString(R.string.err_module_rate_limited, code))
+            }
             if (code !in 200..299) {
+                throw ModuleHttpException(code, context.getString(R.string.err_module_query_http, code))
+            }
+            val etag = conn.getHeaderField("ETag")?.trim()?.ifEmpty { null }
+            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            val tag = json.optString("tag_name", "")
+            if (!ModuleReleaseHelper.isSafeTag(tag)) {
                 throw IllegalStateException(context.getString(R.string.err_module_query_http, code))
             }
-            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            val tag = json.optString("tag_name", "latest")
             val version = tag.removePrefix("v").removePrefix("V")
             val assets = json.optJSONArray("assets")
                 ?: throw IllegalStateException(context.getString(R.string.err_module_no_assets, tag))
@@ -225,12 +327,13 @@ class ModuleManager(private val context: Context) {
                 val name = a.optString("name", "")
                 if (name.endsWith("_Xposed_arm64.apk") || name == "xposed-release.apk") {
                     val url = a.optString("browser_download_url", "")
+                    if (!ModuleReleaseHelper.isTrustedDownloadUrl(url)) continue
                     val digest = a.optString("digest", "")
                     val sha = if (digest.startsWith("sha256:", ignoreCase = true)) {
                         digest.substringAfter(':').trim()
                     } else null
                     if (url.isNotEmpty()) {
-                        return RemoteModuleInfo(tag, version, name, url, sha)
+                        return RemoteModuleInfo(tag, version, name, url, sha, etag)
                     }
                 }
             }
@@ -240,26 +343,101 @@ class ModuleManager(private val context: Context) {
         }
     }
 
+    private fun resolveLatestViaWebRedirect(
+        cached: RemoteModuleInfo?,
+        apiStatusCode: Int,
+        onLog: ((String) -> Unit)?
+    ): RemoteModuleInfo? {
+        return runCatching {
+            val conn = (URL(ModuleReleaseHelper.LATEST_WEB_URL).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                setRequestProperty("User-Agent", USER_AGENT)
+            }
+            try {
+                val code = conn.responseCode
+                if (code !in 300..399) return@runCatching null
+                val location = conn.getHeaderField("Location")
+                val tag = ModuleReleaseHelper.extractTagFromLocation(location) ?: return@runCatching null
+                val info = ModuleReleaseHelper.buildFallbackRemoteInfo(tag, cached) ?: return@runCatching null
+                onLog?.invoke(context.getString(R.string.log_module_fallback_redirect, apiStatusCode, tag))
+                info
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+    }
+
+    private fun openVerifiedDownloadConnection(initialUrl: String): HttpURLConnection {
+        if (!ModuleReleaseHelper.isTrustedDownloadUrl(initialUrl)) {
+            throw IllegalStateException(context.getString(R.string.err_module_untrusted_url))
+        }
+        var currentUrl = initialUrl
+        repeat(MAX_REDIRECTS) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20_000
+                readTimeout = 60_000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", USER_AGENT)
+            }
+            val code = conn.responseCode
+            if (code in 300..399) {
+                val location = conn.getHeaderField("Location")?.trim().orEmpty()
+                conn.disconnect()
+                val resolved = runCatching { URI(currentUrl).resolve(location).toString() }.getOrNull().orEmpty()
+                if (resolved.isEmpty() || !ModuleReleaseHelper.isAllowedRedirectUrl(resolved)) {
+                    throw IllegalStateException(context.getString(R.string.err_module_untrusted_url))
+                }
+                currentUrl = resolved
+            } else {
+                return conn
+            }
+        }
+        throw IllegalStateException(context.getString(R.string.err_module_too_many_redirects))
+    }
+
     suspend fun downloadLatestFromGitHub(
         knownRemote: RemoteModuleInfo? = null,
         onLog: (String) -> Unit
     ): ModuleStatus = withContext(Dispatchers.IO) {
-        val remote = knownRemote ?: run {
+        val cached = readRemoteCache()?.first
+        val initialRemote = knownRemote ?: run {
             onLog(context.getString(R.string.log_module_querying))
-            fetchLatestRelease().also { writeRemoteCache(it, System.currentTimeMillis()) }
+            fetchLatestRelease(cached, onLog).also { writeRemoteCache(it, System.currentTimeMillis()) }
         }
+        try {
+            downloadFromRemote(initialRemote, onLog)
+        } catch (e: ModuleHttpException) {
+            if (knownRemote != null && e.statusCode == HttpURLConnection.HTTP_NOT_FOUND) {
+                remoteCacheFile.delete()
+                onLog(context.getString(R.string.log_module_querying))
+                val refreshed = fetchLatestRelease(cached = null, onLog = onLog)
+                    .also { writeRemoteCache(it, System.currentTimeMillis()) }
+                return@withContext downloadFromRemote(refreshed, onLog)
+            }
+            throw e
+        }
+    }
+
+    private suspend fun downloadFromRemote(
+        remote: RemoteModuleInfo,
+        onLog: (String) -> Unit
+    ): ModuleStatus {
         onLog(context.getString(R.string.log_module_downloading, remote.assetName, remote.tag))
-        val tmp = moduleDir.resolve("download.apk.tmp").apply { delete() }
-        val dlConn = (URL(remote.downloadUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 20_000
-            readTimeout = 60_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "accMobile")
+        if (remote.sha256.isNullOrEmpty()) {
+            onLog(context.getString(R.string.log_module_redirect_no_digest))
         }
+        val tmp = moduleDir.resolve("download.apk.tmp").apply { delete() }
+        val dlConn = openVerifiedDownloadConnection(remote.downloadUrl)
         try {
             val dlCode = dlConn.responseCode
             if (dlCode !in 200..299) {
-                throw IllegalStateException(context.getString(R.string.err_module_download_http, dlCode))
+                if (ModuleReleaseHelper.isRateLimitStatus(dlCode)) {
+                    throw ModuleHttpException(dlCode, context.getString(R.string.err_module_rate_limited, dlCode))
+                }
+                throw ModuleHttpException(dlCode, context.getString(R.string.err_module_download_http, dlCode))
             }
             val md = MessageDigest.getInstance("SHA-256")
             val buf = ByteArray(64 * 1024)
@@ -283,7 +461,7 @@ class ModuleManager(private val context: Context) {
             val status = importLocalModule(tmp, "GitHub Release ${remote.tag}")
             tmp.delete()
             onLog(context.getString(R.string.log_module_updated, status.versionName, status.versionCode))
-            status
+            return status
         } finally {
             dlConn.disconnect()
             if (tmp.exists()) tmp.delete()

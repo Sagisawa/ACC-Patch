@@ -48,9 +48,11 @@ Release signing credentials can be injected via environment variables (falling b
 
 ## Compatibility & Verification Boundaries
 
-- **Environment Verified**: OnePlus 13 (ColorOS / Android 16 / API 36 / `arm64-v8a`), single-APK and SkyLeap 5-split patching, silent module update checks (6-hour cache TTL), and install prompt flow.
+- **Environment Verified**:
+  - OnePlus 13 (ColorOS / Android 16 / API 36 / `arm64-v8a`): single-APK and SkyLeap 5-split patching, silent module update checks (6-hour cache TTL), and install prompt flow.
+  - Xiaomi 12s Pro (HyperOS 2–3 / Android 15, user-reported): direct split-APK install and launch work normally.
 - **Known Limitations**: Supports `arm64-v8a` and Android System WebView browsers only (`SkyLeap` preferred; standalone Chromium/Gecko engines are not supported). Android ACGPower (`acgp`) is not supported. Before patching a browser other than SkyLeap, verify that the unpatched browser can log in to GBF normally.
-- **Not verified in current environment**: Native split-APK installation behavior on ROMs such as MIUI / HyperOS (an export fallback hint for `.apks` + SAI / Shizuku is provided on failure), Android 8–15, 16 KB memory page devices, and very large APKs on 4 GB RAM devices.
+- **Not verified in current environment**: Native split-APK installation on older MIUI / HyperOS builds (an export fallback hint for `.apks` + SAI / Shizuku is provided on failure), Android 8–14, 16 KB memory page devices, and very large APKs on 4 GB RAM devices.
 
 ## License & Credits
 

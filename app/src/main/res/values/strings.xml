@@ -130,11 +130,17 @@
 
     <!-- ModuleManager -->
     <string name="err_module_query_http">查询 GitHub Release 失败（HTTP %1$d）</string>
+    <string name="err_module_rate_limited">GitHub 请求被限流（HTTP %1$d）。共享代理节点容易触发匿名 API 限额（60 次/小时），可切换节点后重试或点击【导入】使用本地模块。</string>
+    <string name="err_module_untrusted_url">拒绝访问非可信的 GitHub 下载地址</string>
+    <string name="err_module_too_many_redirects">下载重定向次数过多</string>
     <string name="err_module_no_assets">Release %1$s 未包含资产列表</string>
     <string name="err_module_asset_missing">Release %1$s 中未找到 Xposed ARM64 APK 资产</string>
     <string name="err_module_download_http">下载模块失败（HTTP %1$d）</string>
     <string name="err_module_sha256_mismatch">模块 SHA-256 校验失败: 期望 %1$s，实际 %2$s</string>
     <string name="log_module_querying">[*] 正在查询 GitHub Release 最新模块...</string>
+    <string name="log_module_fallback_redirect">[*] GitHub API 限流（HTTP %1$d），已改用 Release 重定向获取 %2$s...</string>
+    <string name="log_module_fallback_cache">[*] GitHub API 限流（HTTP %1$d），已回退使用缓存版本 %2$s</string>
+    <string name="log_module_redirect_no_digest">[*] 提示：未取得 API 摘要，本次仅校验官方下载地址与模块包结构</string>
     <string name="log_module_downloading">[*] 下载 %1$s (%2$s)...</string>
     <string name="log_module_updated">[+] 模块已更新: v%1$s (code=%2$d)</string>
 
