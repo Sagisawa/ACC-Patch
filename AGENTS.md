@@ -1,4 +1,4 @@
-# accMobile (ACC Patch) — AGENTS.md
+# ACC Patch (`Sagisawa/ACC-Patch`) — AGENTS.md
 
 > 高信噪比工程契约（Canonical Source of Truth）。仅保留无法靠读目录树看出的**量化预算、跨仓库契约、安全红线、历史踩坑与人工决策边界**。
 > 产品定位：`ACC Patch` (`com.sagisawa.accmobile`)，GPL-3.0 独立免 PC 安卓浏览器本地修补器；权威版本源为 `app/build.gradle.kts`（`versionCode` / `versionName`）。

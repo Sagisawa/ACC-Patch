@@ -1,4 +1,4 @@
-# accMobile (ACC Patch)
+# ACC Patch
 
 <p align="center">
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a> | <b>日本語</b>

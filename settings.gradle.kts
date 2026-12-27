@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "accMobile"
+rootProject.name = "ACC-Patch"
 include(":app")
